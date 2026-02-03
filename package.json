@@ -1,0 +1,60 @@
+{
+  "name": "nox-openclaw-detector",
+  "version": "1.0.0",
+  "description": "OpenClaw Detection & Enforcement CLI by Nox Security",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "nox": "./bin/nox.js"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "docs",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "start": "node bin/nox.js",
+    "prepare": "npm run build",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "security",
+    "openclaw",
+    "detection",
+    "enforcement",
+    "cli",
+    "endpoint-security",
+    "mdm",
+    "siem"
+  ],
+  "author": "Nox Security <support@nox.security>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nox-security/nox-openclaw-detector.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nox-security/nox-openclaw-detector/issues"
+  },
+  "homepage": "https://nox.security",
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "cli-table3": "^0.6.3",
+    "commander": "^12.0.0",
+    "inquirer": "^9.2.12",
+    "ora": "^8.0.1",
+    "yaml": "^2.3.4"
+  },
+  "devDependencies": {
+    "@types/inquirer": "^9.0.9",
+    "@types/node": "^20.11.0",
+    "esbuild": "^0.20.0",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

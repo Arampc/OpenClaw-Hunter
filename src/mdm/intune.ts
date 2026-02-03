@@ -1,0 +1,465 @@
+/**
+ * Microsoft Intune MDM integration module.
+ * Generates Intune-specific deployment scripts and documentation.
+ */
+
+import { VERSION, COMPANY } from '../branding.js';
+import {
+  generateDetectPowerShellScript,
+  getDetectPowerShellMetadata,
+  type DetectPowerShellOptions,
+} from './templates/detect.ps1.js';
+import {
+  generateEnforcePowerShellScript,
+  getEnforcePowerShellMetadata,
+  type EnforcePowerShellOptions,
+} from './templates/enforce.ps1.js';
+import {
+  generateDetectShellScript,
+  type DetectShellOptions,
+} from './templates/detect.sh.js';
+import {
+  generateEnforceShellScript,
+  type EnforceShellOptions,
+} from './templates/enforce.sh.js';
+
+export interface IntuneScriptOptions {
+  webhookUrl?: string;
+  webhookToken?: string;
+  gatewayPort?: number;
+  verbose?: boolean;
+  quarantine?: boolean;
+}
+
+export interface IntuneScript {
+  filename: string;
+  content: string;
+  description: string;
+  platform: 'windows' | 'macos' | 'linux';
+  runAs: 'system' | 'user';
+  runIn64Bit: boolean;
+  enforceSignature: boolean;
+}
+
+export interface IntuneCompliancePolicy {
+  name: string;
+  description: string;
+  platform: 'windows' | 'macos';
+  detectionScript: string;
+  remediationScript?: string;
+}
+
+/**
+ * Generate Intune-formatted Windows detection script.
+ */
+export function generateIntuneWindowsDetectScript(options: IntuneScriptOptions = {}): IntuneScript {
+  const scriptOptions: DetectPowerShellOptions = {
+    webhookUrl: options.webhookUrl,
+    webhookToken: options.webhookToken,
+    gatewayPort: options.gatewayPort,
+    verbose: options.verbose,
+  };
+
+  const baseScript = generateDetectPowerShellScript(scriptOptions);
+  const intuneScript = wrapWithIntuneHeader(baseScript, 'detect', 'windows');
+
+  return {
+    filename: 'Detect-OpenClaw.ps1',
+    content: intuneScript,
+    description: 'Intune detection script for OpenClaw AI agent on Windows',
+    platform: 'windows',
+    runAs: 'system',
+    runIn64Bit: true,
+    enforceSignature: false,
+  };
+}
+
+/**
+ * Generate Intune-formatted Windows enforcement script.
+ */
+export function generateIntuneWindowsEnforceScript(options: IntuneScriptOptions = {}): IntuneScript {
+  const scriptOptions: EnforcePowerShellOptions = {
+    webhookUrl: options.webhookUrl,
+    webhookToken: options.webhookToken,
+    gatewayPort: options.gatewayPort,
+    verbose: options.verbose,
+    quarantine: options.quarantine,
+  };
+
+  const baseScript = generateEnforcePowerShellScript(scriptOptions);
+  const intuneScript = wrapWithIntuneHeader(baseScript, 'enforce', 'windows');
+
+  return {
+    filename: 'Remediate-OpenClaw.ps1',
+    content: intuneScript,
+    description: 'Intune remediation script for OpenClaw AI agent removal on Windows',
+    platform: 'windows',
+    runAs: 'system',
+    runIn64Bit: true,
+    enforceSignature: false,
+  };
+}
+
+/**
+ * Generate Intune-formatted macOS detection script.
+ */
+export function generateIntuneMacOSDetectScript(options: IntuneScriptOptions = {}): IntuneScript {
+  const scriptOptions: DetectShellOptions = {
+    webhookUrl: options.webhookUrl,
+    webhookToken: options.webhookToken,
+    gatewayPort: options.gatewayPort,
+    verbose: options.verbose,
+  };
+
+  const baseScript = generateDetectShellScript(scriptOptions);
+  const intuneScript = wrapWithIntuneHeader(baseScript, 'detect', 'macos');
+
+  return {
+    filename: 'detect-openclaw.sh',
+    content: intuneScript,
+    description: 'Intune detection script for OpenClaw AI agent on macOS',
+    platform: 'macos',
+    runAs: 'system',
+    runIn64Bit: true,
+    enforceSignature: false,
+  };
+}
+
+/**
+ * Generate Intune-formatted macOS enforcement script.
+ */
+export function generateIntuneMacOSEnforceScript(options: IntuneScriptOptions = {}): IntuneScript {
+  const scriptOptions: EnforceShellOptions = {
+    webhookUrl: options.webhookUrl,
+    webhookToken: options.webhookToken,
+    gatewayPort: options.gatewayPort,
+    verbose: options.verbose,
+    quarantine: options.quarantine,
+  };
+
+  const baseScript = generateEnforceShellScript(scriptOptions);
+  const intuneScript = wrapWithIntuneHeader(baseScript, 'enforce', 'macos');
+
+  return {
+    filename: 'remediate-openclaw.sh',
+    content: intuneScript,
+    description: 'Intune remediation script for OpenClaw AI agent removal on macOS',
+    platform: 'macos',
+    runAs: 'system',
+    runIn64Bit: true,
+    enforceSignature: false,
+  };
+}
+
+/**
+ * Wrap script with Intune-specific header.
+ */
+function wrapWithIntuneHeader(script: string, mode: 'detect' | 'enforce', platform: 'windows' | 'macos'): string {
+  if (platform === 'windows') {
+    const header = `<#
+.SYNOPSIS
+    Nox OpenClaw ${mode === 'detect' ? 'Detection' : 'Remediation'} Script for Microsoft Intune
+    
+.DESCRIPTION
+    ${mode === 'detect' ? 'Detects' : 'Removes'} OpenClaw AI agent installations.
+    Designed for deployment via Microsoft Intune.
+    
+    Generated by nox-openclaw-detector v${VERSION}
+    ${COMPANY} - https://nox.security
+    
+.NOTES
+    Intune Configuration:
+    - Run this script using the logged on credentials: No
+    - Enforce script signature check: No
+    - Run script in 64-bit PowerShell: Yes
+    
+    Exit Codes:
+    ${mode === 'detect' 
+      ? '0 = Not detected (compliant)\n    1 = Detected (non-compliant)' 
+      : '0 = Remediation successful\n    1 = Remediation partially failed\n    3 = Nothing to remediate'}
+#>
+
+`;
+    // Find the original header and replace it
+    const lines = script.split('\n');
+    let headerEndIndex = 0;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].startsWith('#>')) {
+        headerEndIndex = i + 1;
+        break;
+      }
+    }
+    
+    return header + lines.slice(headerEndIndex).join('\n');
+  } else {
+    // macOS/Linux - already has appropriate header
+    return script;
+  }
+}
+
+/**
+ * Generate Intune Proactive Remediation package definition.
+ */
+export function generateIntuneProactiveRemediation(options: IntuneScriptOptions = {}): IntuneCompliancePolicy {
+  return {
+    name: 'Nox OpenClaw Detection and Remediation',
+    description: `Detects and optionally removes OpenClaw AI agent installations.
+    
+Generated by nox-openclaw-detector v${VERSION}
+${COMPANY}`,
+    platform: 'windows',
+    detectionScript: generateIntuneWindowsDetectScript(options).content,
+    remediationScript: generateIntuneWindowsEnforceScript(options).content,
+  };
+}
+
+/**
+ * Generate Intune deployment documentation.
+ */
+export function generateIntuneDocumentation(): string {
+  return `# Microsoft Intune Integration Guide
+
+## Overview
+
+This guide explains how to deploy Nox OpenClaw detection and remediation scripts via Microsoft Intune for fleet-wide management of Windows and macOS devices.
+
+Generated by nox-openclaw-detector v${VERSION}
+${COMPANY} - https://nox.security
+
+## Prerequisites
+
+- Microsoft Intune subscription
+- Azure AD joined or hybrid joined devices
+- Windows 10/11 or macOS 10.15+ managed devices
+- Intune admin access
+
+## Quick Start
+
+1. Upload scripts to Intune
+2. Create a script deployment policy
+3. (Optional) Set up Proactive Remediation for automated enforcement
+4. Monitor compliance via Intune reports
+
+## Windows Deployment
+
+### Method 1: Platform Scripts
+
+#### Add Detection Script
+
+1. Navigate to **Devices > Scripts > Platform scripts > Windows**
+2. Click **+ Add**
+3. Configure Basics:
+   - **Name:** Nox OpenClaw Detection
+   - **Description:** Detects OpenClaw AI agent installations
+4. Configure Script Settings:
+   - Upload \`Detect-OpenClaw.ps1\`
+   - **Run this script using the logged on credentials:** No
+   - **Enforce script signature check:** No
+   - **Run script in 64-bit PowerShell:** Yes
+5. Assign to device groups
+6. Click **Create**
+
+#### Add Remediation Script
+
+1. Navigate to **Devices > Scripts > Platform scripts > Windows**
+2. Click **+ Add**
+3. Configure Basics:
+   - **Name:** Nox OpenClaw Remediation
+   - **Description:** Removes OpenClaw AI agent installations
+4. Configure Script Settings:
+   - Upload \`Remediate-OpenClaw.ps1\`
+   - **Run this script using the logged on credentials:** No
+   - **Enforce script signature check:** No
+   - **Run script in 64-bit PowerShell:** Yes
+5. Assign to device groups (or use with Proactive Remediation)
+6. Click **Create**
+
+### Method 2: Proactive Remediation (Recommended)
+
+Proactive Remediation runs detection on a schedule and automatically remediates non-compliant devices.
+
+1. Navigate to **Devices > Remediations**
+2. Click **+ Create script package**
+3. Configure Basics:
+   - **Name:** Nox OpenClaw Detection and Remediation
+   - **Description:** Automatically detects and removes OpenClaw
+   - **Publisher:** ${COMPANY}
+4. Configure Settings:
+   - **Detection script file:** Upload \`Detect-OpenClaw.ps1\`
+   - **Remediation script file:** Upload \`Remediate-OpenClaw.ps1\`
+   - **Run this script using the logged on credentials:** No
+   - **Enforce script signature check:** No
+   - **Run script in 64-bit PowerShell:** Yes
+5. Configure Scope tags (optional)
+6. Configure Assignments:
+   - Select target groups
+   - **Schedule:** Daily or Every 6 hours (recommended)
+7. Click **Create**
+
+## macOS Deployment
+
+### Add Shell Scripts
+
+1. Navigate to **Devices > Scripts > macOS**
+2. Click **+ Add**
+3. Configure Basics:
+   - **Name:** Nox OpenClaw Detection (macOS)
+4. Configure Script Settings:
+   - Upload \`detect-openclaw.sh\`
+   - **Run script as signed-in user:** No
+   - **Hide script notifications on devices:** Yes
+   - **Script frequency:** Daily
+   - **Max number of times to retry:** 3
+5. Assign to device groups
+6. Click **Create**
+
+Repeat for the remediation script.
+
+## Compliance Policy (Optional)
+
+Create a compliance policy to mark devices with OpenClaw as non-compliant:
+
+1. Navigate to **Devices > Compliance policies**
+2. Click **+ Create Policy**
+3. Select platform (Windows or macOS)
+4. Configure settings based on custom script results
+5. Set actions for non-compliance:
+   - Send email notification
+   - Mark device non-compliant
+   - Block access to corporate resources
+
+## Monitoring and Reporting
+
+### Script Status
+
+1. Navigate to **Devices > Monitor > Device script status**
+2. Filter by script name to see execution results
+
+### Proactive Remediation Reports
+
+1. Navigate to **Reports > Endpoint analytics > Proactive remediations**
+2. Click on your remediation package
+3. View:
+   - Detection status
+   - Remediation status
+   - Devices with issues
+
+### Custom Reporting with Log Analytics
+
+Export script results to Azure Log Analytics for custom dashboards:
+
+\`\`\`kusto
+IntuneDevices
+| where ScriptName == "Nox OpenClaw Detection"
+| where ScriptExitCode == 1
+| project DeviceName, UserPrincipalName, LastCheckIn, ScriptExitCode
+\`\`\`
+
+## Exit Codes
+
+### Detection Script
+
+| Code | Meaning | Intune Status |
+|------|---------|---------------|
+| 0 | Not detected | Compliant |
+| 1 | Detected | Non-compliant (triggers remediation) |
+| 2 | Script error | Error |
+
+### Remediation Script
+
+| Code | Meaning | Intune Status |
+|------|---------|---------------|
+| 0 | Remediation successful | Success |
+| 1 | Partial failure | With issues |
+| 2 | Script error | Failed |
+| 3 | Nothing to remediate | Success |
+
+## Webhook Integration
+
+Configure webhooks to send results to your SIEM:
+
+1. Edit the script before uploading
+2. Set the webhook URL and token in the configuration section
+3. Or use Intune's built-in Log Analytics integration
+
+Webhook payload format:
+\`\`\`json
+{
+  "event": "openclaw.detection",
+  "version": "1.0",
+  "timestamp": "2026-02-03T10:30:00Z",
+  "status": "detected",
+  "severity": "high",
+  "host": {
+    "hostname": "DESKTOP-ABC123",
+    "os": "Windows",
+    "osVersion": "Microsoft Windows NT 10.0.19045.0",
+    "arch": "AMD64",
+    "user": "jsmith",
+    "domain": "CONTOSO"
+  },
+  "details": "CLI found at C:\\\\Users\\\\jsmith\\\\AppData\\\\Local\\\\Programs\\\\openclaw",
+  "source": {
+    "tool": "nox-openclaw-detector",
+    "version": "${VERSION}",
+    "vendor": "${COMPANY}"
+  }
+}
+\`\`\`
+
+## Troubleshooting
+
+### Script Not Running
+
+1. Verify device is enrolled and checking in
+2. Check device group assignment
+3. Review Intune Management Extension logs:
+   \`%ProgramData%\\Microsoft\\IntuneManagementExtension\\Logs\`
+
+### Access Denied Errors
+
+1. Verify script runs as SYSTEM (not user)
+2. Check for Conditional Access blocking enrollment
+3. Ensure MDM authority is set correctly
+
+### Remediation Not Triggering
+
+1. Verify detection script returns exit code 1 for detection
+2. Check remediation script is assigned to package
+3. Review Proactive Remediation schedule
+
+## Best Practices
+
+1. **Test scripts** in a pilot group before broad deployment
+2. **Use Proactive Remediation** for continuous monitoring
+3. **Enable Log Analytics** for long-term reporting
+4. **Set appropriate schedules** - daily is usually sufficient
+5. **Monitor remediation success** and investigate failures
+
+## Support
+
+For issues or questions:
+- Email: support@nox.security
+- Documentation: https://docs.nox.security/intune
+`;
+}
+
+/**
+ * Get all Intune exports.
+ */
+export function getIntuneExports(options: IntuneScriptOptions = {}) {
+  return {
+    windowsDetectScript: generateIntuneWindowsDetectScript(options),
+    windowsEnforceScript: generateIntuneWindowsEnforceScript(options),
+    macosDetectScript: generateIntuneMacOSDetectScript(options),
+    macosEnforceScript: generateIntuneMacOSEnforceScript(options),
+    proactiveRemediation: generateIntuneProactiveRemediation(options),
+    documentation: generateIntuneDocumentation(),
+    metadata: {
+      platform: 'intune',
+      displayName: 'Microsoft Intune',
+      supportedOS: ['Windows', 'macOS'],
+      version: VERSION,
+    },
+  };
+}
