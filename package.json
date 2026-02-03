@@ -1,7 +1,7 @@
 {
-  "name": "nox-openclaw-detector",
+  "name": "nox-openclaw-hunter",
   "version": "1.0.0",
-  "description": "OpenClaw Detection & Enforcement CLI by Nox Security",
+  "description": "OpenClaw Detection & Removal CLI by Nox Security",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -24,7 +24,7 @@
     "security",
     "openclaw",
     "detection",
-    "enforcement",
+    "purge",
     "cli",
     "endpoint-security",
     "mdm",
@@ -34,10 +34,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nox-security/nox-openclaw-detector.git"
+    "url": "https://github.com/Arampc/Nox-OpenClaw-Hunter.git"
   },
   "bugs": {
-    "url": "https://github.com/nox-security/nox-openclaw-detector/issues"
+    "url": "https://github.com/Arampc/Nox-OpenClaw-Hunter/issues"
   },
   "homepage": "https://nox.security",
   "dependencies": {
