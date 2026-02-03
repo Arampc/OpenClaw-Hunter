@@ -1,0 +1,43 @@
+# Source files
+src/
+tsconfig.json
+
+# Development files
+.git/
+.gitignore
+*.md
+!README.md
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment files
+.env
+.env.local
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Cache
+.npm/
+.eslintcache
+.cache/
+
+# Generated scripts (MDM exports)
+scripts/
+
+# Build artifacts that shouldn't be published
+*.map
