@@ -86,9 +86,9 @@ nox export --platform jumpcloud --mode detect --webhook https://siem.example.com
 | CLI Binary | Known paths, `which` lookup |
 | App Bundle | `/Applications/OpenClaw.app` (macOS) |
 | Config | `~/.openclaw`, `~/.clawdbot`, `~/.moltbot` |
-| Service | `launchctl` / `systemctl` / `sc` |
-| Gateway | TCP port scan (default: 18789) |
+| Gateway | TCP port scan (auto-detects port) |
 | Processes | Process name matching |
+| Service | `launchctl` / `systemctl` / `sc` |
 | Docker | Containers and images |
 
 ---
