@@ -3,13 +3,11 @@
  */
 
 import chalk from 'chalk';
-import { createRequire } from 'node:module';
 
-// Read version from package.json to keep it in sync
+export const VERSION = '1.0.0';
 const require = createRequire(import.meta.url);
 const pkg = require('../package.json') as { version: string };
 
-export const VERSION = pkg.version;
 export const TOOL_NAME = 'nox-openclaw-hunter';
 export const DISPLAY_NAME = 'Nox OpenClaw Hunter';
 export const COMPANY = 'Nox Security';
