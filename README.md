@@ -8,7 +8,7 @@
 ```
 
 ## OpenClaw Hunter
- **Hunt, purge, and isolate OpenClaw AI agents across your fleet.**
+**Hunt, purge, and isolate OpenClaw AI agents across your fleet.**
 ---
 
 ## Installation
