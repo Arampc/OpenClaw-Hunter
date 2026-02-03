@@ -137,4 +137,4 @@ MIT
 
 ---
 
-**Nox Security**
+**Nox Security™**
