@@ -132,5 +132,5 @@ Copyright 2026 Nox Security. All rights reserved.
 
 ---
 
-**Support:** arampeleschen@gmail.com  
+**Support:** arampeleschen@gmail.com, ilai.goldschmidt@gmail.com  
 **Issues:** [github.com/Arampc/Nox-OpenClaw-Hunter/issues](https://github.com/Arampc/Nox-OpenClaw-Hunter/issues)
