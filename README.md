@@ -128,7 +128,7 @@ nox isolate --webhook https://siem.example.com --webhook-token SECRET
 
 ## License
 
-Copyright 2026 Nox Security. All rights reserved.
+MIT
 
 ---
 
