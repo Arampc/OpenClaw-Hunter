@@ -134,3 +134,7 @@ MIT
 
 **Support:** arampeleschen@gmail.com, ilai.goldschmidt@gmail.com  
 **Issues:** [github.com/Arampc/Nox-OpenClaw-Hunter/issues](https://github.com/Arampc/Nox-OpenClaw-Hunter/issues)
+
+---
+
+**Nox Security**
