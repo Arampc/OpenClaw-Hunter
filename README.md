@@ -11,7 +11,7 @@
 
 **Detect, remove, and isolate OpenClaw autonomous AI agents across your device fleet.**
 
-A cross-platform CLI tool for security teams to identify and neutralize OpenClaw (formerly Clawdbot/Moltbot) installations on managed devices. Features active enforcement, isolation capabilities, and SIEM integration for fleet-wide visibility.
+A cross-platform CLI tool for security teams to identify and remove OpenClaw (formerly Clawdbot/Moltbot) installations on managed devices. Features purge capabilities, isolation capabilities, and SIEM integration for fleet-wide visibility.
 
 ---
 
@@ -19,7 +19,7 @@ A cross-platform CLI tool for security teams to identify and neutralize OpenClaw
 
 ```bash
 # Install globally
-npm install -g nox-openclaw-detector
+npm install -g nox-openclaw-hunter
 
 # Scan for OpenClaw installations
 nox scan
@@ -38,11 +38,11 @@ sudo nox isolate
 
 - **Detection** — Comprehensive scanning for OpenClaw CLI binaries, app bundles, configurations, services, processes, Docker containers, and network activity
 - **Configuration Analysis** — Extract AI model, communication channels (Telegram, WhatsApp, Slack), and permissions from agent config
-- **Enforcement** — Kill processes, stop services, remove binaries and configurations
+- **Purge** — Kill processes, stop services, remove binaries and configurations
 - **Isolation** — Block gateway ports via firewall, quarantine artifacts, prevent reinstallation
 - **Multi-platform** — Full support for macOS, Linux, and Windows
 - **MDM Integration** — Export deployment scripts for Jamf Pro, Microsoft Intune, and JumpCloud
-- **SIEM Integration** — Send detection/enforcement results to webhooks for alerting
+- **SIEM Integration** — Send detection/purge results to webhooks for alerting
 
 ---
 
@@ -51,7 +51,7 @@ sudo nox isolate
 ### From npm
 
 ```bash
-npm install -g nox-openclaw-detector
+npm install -g nox-openclaw-hunter
 ```
 
 ### From Source
@@ -64,7 +64,7 @@ npm run build
 npm link
 ```
 
-**Requirements:** Node.js 18+ and administrator/root privileges for enforcement actions.
+**Requirements:** Node.js 18+ and administrator/root privileges for purge actions.
 
 ---
 
@@ -154,7 +154,7 @@ nox isolate list
 
 ### `nox export`
 
-Export MDM deployment scripts for fleet-wide detection and enforcement.
+Export MDM deployment scripts for fleet-wide detection and removal.
 
 ```bash
 nox export --platform <platform> [options]
@@ -162,7 +162,7 @@ nox export --platform <platform> [options]
 
 **Options:**
 - `--platform <p>` — MDM platform: `jamf`, `intune`, or `jumpcloud` (required)
-- `--mode <m>` — Script mode: `detect` or `enforce` (default: `detect`)
+- `--mode <m>` — Script mode: `detect` or `purge` (default: `detect`)
 - `--output <dir>` — Output directory (default: `./scripts`)
 - `--webhook <url>` — Include webhook URL in generated scripts
 - `--webhook-token <token>` — Include webhook token in generated scripts
@@ -173,8 +173,8 @@ nox export --platform <platform> [options]
 # Generate Jamf detection scripts
 nox export --platform jamf --mode detect
 
-# Generate Intune enforcement scripts with webhook
-nox export --platform intune --mode enforce \
+# Generate Intune purge scripts with webhook
+nox export --platform intune --mode purge \
   --webhook https://siem.example.com/webhook \
   --webhook-token SECRET
 ```
@@ -261,7 +261,7 @@ When a config file is found, the scanner extracts:
 
 ## SIEM Integration
 
-Send detection and enforcement results to your SIEM or alerting platform via webhooks.
+Send detection and purge results to your SIEM or alerting platform via webhooks.
 
 ### Webhook Payload Format
 
@@ -276,7 +276,7 @@ Send detection and enforcement results to your SIEM or alerting platform via web
   },
   "nox": {
     "version": "1.0.0",
-    "tool": "nox-openclaw-detector"
+    "tool": "nox-openclaw-hunter"
   },
   "detection": {
     "summary": "installed-and-running",
@@ -303,7 +303,7 @@ Send detection and enforcement results to your SIEM or alerting platform via web
 | Event | Description | Severity |
 |-------|-------------|----------|
 | `openclaw.detection` | Detection scan completed | `high` if running, `medium` if installed |
-| `openclaw.enforcement` | Enforcement actions completed | `high` if failures, `medium` otherwise |
+| `openclaw.purge` | Purge actions completed | `high` if failures, `medium` otherwise |
 | `openclaw.isolation` | Isolation actions completed | `critical` if failures, `high` otherwise |
 
 ### Authentication
@@ -345,8 +345,8 @@ See detailed integration guides:
 | 0 | `CLEAN` | OpenClaw not installed |
 | 1 | `DETECTED` | OpenClaw detected |
 | 2 | `ERROR` | Script/runtime error |
-| 3 | `REMEDIATED` | Enforcement successful |
-| 4 | `ENFORCE_FAILED` | Enforcement failed |
+| 3 | `REMEDIATED` | Purge successful |
+| 4 | `PURGE_FAILED` | Purge failed |
 | 5 | `ISOLATED` | Isolation applied |
 
 ---
@@ -427,14 +427,14 @@ npm run start -- scan --json
 ### Project Structure
 
 ```
-nox-openclaw-detector/
+nox-openclaw-hunter/
 ├── src/
 │   ├── index.ts          # Entry point
 │   ├── cli.ts            # Command definitions
 │   ├── branding.ts       # Version and branding
 │   ├── commands/         # Command handlers
 │   ├── detector/         # Detection modules
-│   ├── enforcer/         # Enforcement modules
+│   ├── enforcer/         # Purge modules
 │   ├── isolator/         # Isolation modules
 │   ├── reporter/         # Output formatting
 │   ├── platform/         # OS-specific code
