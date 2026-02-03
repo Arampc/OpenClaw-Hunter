@@ -4,8 +4,10 @@
 
 import chalk from 'chalk';
 
-// Version is embedded at build time for standalone executables
 export const VERSION = '1.0.0';
+const require = createRequire(import.meta.url);
+const pkg = require('../package.json') as { version: string };
+
 export const TOOL_NAME = 'nox-openclaw-hunter';
 export const DISPLAY_NAME = 'Nox OpenClaw Hunter';
 export const COMPANY = 'Nox Security';
