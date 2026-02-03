@@ -1,7 +1,3 @@
-# Nox OpenClaw Detector
-
-A cross-platform CLI tool for detecting and enforcing against **OpenClaw autonomous AI agents** (including Clawdbot and Moltbot variants) on managed devices. Features active enforcement (kill, remove) and isolation (firewall, quarantine) capabilities with SIEM/webhook integration for fleet-wide visibility.
-
 ```
 ███╗   ██╗ ██████╗ ██╗  ██╗
 ████╗  ██║██╔═══██╗╚██╗██╔╝
@@ -11,22 +7,44 @@ A cross-platform CLI tool for detecting and enforcing against **OpenClaw autonom
 ╚═╝  ╚═══╝ ╚═════╝ ╚═╝  ╚═╝
 ```
 
-**Nox Security**
+# Nox OpenClaw Hunter
 
-## Overview
+**Detect, remove, and isolate OpenClaw autonomous AI agents across your device fleet.**
 
-OpenClaw (formerly Clawdbot/Moltbot) is an AI agent with 24/7 access to files, email, calendar, and autonomous execution capabilities. This tool helps security teams detect, remove, and isolate OpenClaw installations across their device fleet.
+A cross-platform CLI tool for security teams to identify and neutralize OpenClaw (formerly Clawdbot/Moltbot) installations on managed devices. Features active enforcement, isolation capabilities, and SIEM integration for fleet-wide visibility.
+
+---
+
+## Quick Start
+
+```bash
+# Install globally
+npm install -g nox-openclaw-detector
+
+# Scan for OpenClaw installations
+nox scan
+
+# Remove OpenClaw (preview first)
+nox purge --dry-run
+sudo nox purge
+
+# Isolate device to prevent re-infection
+sudo nox isolate
+```
+
+---
 
 ## Features
 
-- **Detection**: Comprehensive scanning for OpenClaw/Clawdbot/Moltbot CLI binaries, app bundles, configurations, services, running processes, Docker containers, and network activity
-- **Configuration Analysis**: Extract AI model, communication channels (Telegram, WhatsApp, Slack, etc.), and permissions from agent config
-- **Enforcement**: Kill processes, stop services, remove binaries and configurations
-- **Isolation**: Block gateway ports via firewall, quarantine artifacts, prevent reinstallation
-- **Revert**: Undo isolation actions to restore normal operation
-- **Multi-platform**: Full support for macOS, Linux, and Windows
-- **MDM Integration**: Export deployment scripts for Jamf Pro, Microsoft Intune, and JumpCloud
-- **SIEM Integration**: Send detection/enforcement results to webhooks for alerting
+- **Detection** — Comprehensive scanning for OpenClaw CLI binaries, app bundles, configurations, services, processes, Docker containers, and network activity
+- **Configuration Analysis** — Extract AI model, communication channels (Telegram, WhatsApp, Slack), and permissions from agent config
+- **Enforcement** — Kill processes, stop services, remove binaries and configurations
+- **Isolation** — Block gateway ports via firewall, quarantine artifacts, prevent reinstallation
+- **Multi-platform** — Full support for macOS, Linux, and Windows
+- **MDM Integration** — Export deployment scripts for Jamf Pro, Microsoft Intune, and JumpCloud
+- **SIEM Integration** — Send detection/enforcement results to webhooks for alerting
+
+---
 
 ## Installation
 
@@ -39,39 +57,129 @@ npm install -g nox-openclaw-detector
 ### From Source
 
 ```bash
-git clone https://github.com/nox-security/openclaw-detector.git
-cd openclaw-detector
+git clone https://github.com/Arampc/Nox-OpenClaw-Hunter.git
+cd Nox-OpenClaw-Hunter
 npm install
 npm run build
 npm link
 ```
 
-### Requirements
+**Requirements:** Node.js 18+ and administrator/root privileges for enforcement actions.
 
-- Node.js 18 or later
-- Administrator/root privileges for enforcement and isolation actions
+---
 
-## Quick Start
+## Commands
+
+### `nox scan`
+
+Scan the local system for OpenClaw installations.
 
 ```bash
-# Scan for OpenClaw installations
-nox scan
+nox scan [options]
+```
 
-# Preview what would be removed (safe)
+**Options:**
+- `--all-users` — Scan all user directories (requires sudo)
+- `--port <port>` — Gateway port to check (default: auto-detect)
+- `--json` — Output results in JSON format
+- `--webhook <url>` — Send results to webhook URL
+- `--webhook-token <token>` — Bearer token for webhook authentication
+- `-q, --quiet` — Suppress banner and informational output
+
+**Example Output:**
+
+```
+✖ INSTALLED & RUNNING
+
+Detection Details:
+┌───────────────┬───────────────┬────────────────────────────────────────┐
+│ Component     │ Status        │ Details                                │
+├───────────────┼───────────────┼────────────────────────────────────────┤
+│ Config        │ Found         │ ~/.clawdbot/clawdbot.json              │
+│ AI Model      │ Configured    │ google/gemini-3-flash-preview (google) │
+│ Autonomous    │ ENABLED       │ Agent has autonomous execution         │
+│ Gateway       │ Listening     │ Port 18789                             │
+└───────────────┴───────────────┴────────────────────────────────────────┘
+```
+
+### `nox purge`
+
+Permanently remove OpenClaw installations. Kills processes, stops services, removes binaries and configuration.
+
+```bash
+nox purge [options]
+```
+
+**Options:**
+- `--dry-run` — Preview actions without executing
+- `-f, --force` — Skip confirmation prompts
+- `--json` — Output results in JSON format
+- `--webhook <url>` — Send results to webhook URL
+- `--webhook-token <token>` — Bearer token for webhook authentication
+
+**Example:**
+
+```bash
+# Preview what would be removed
 nox purge --dry-run
 
-# Remove all OpenClaw components
-sudo nox purge
+# Remove everything
+sudo nox purge --force
+```
 
-# Isolate device (block ports, quarantine, lockdown)
-sudo nox isolate
+### `nox isolate`
 
-# Revert isolation (restore normal operation)
+Isolate the device from OpenClaw activity. Blocks gateway port, quarantines artifacts, and prevents reinstallation.
+
+```bash
+nox isolate [options]
+```
+
+**Options:**
+- `--port <port>` — Specify port to block (default: auto-detect)
+- `--dry-run` — Preview actions without executing
+- `--webhook <url>` — Send isolation alert to webhook
+- `--webhook-token <token>` — Bearer token for webhook authentication
+- `-f, --force` — Skip confirmation prompts
+
+**Subcommands:**
+
+```bash
+# Revert all isolation measures
 sudo nox isolate revert
 
 # List quarantined items
 nox isolate list
 ```
+
+### `nox export`
+
+Export MDM deployment scripts for fleet-wide detection and enforcement.
+
+```bash
+nox export --platform <platform> [options]
+```
+
+**Options:**
+- `--platform <p>` — MDM platform: `jamf`, `intune`, or `jumpcloud` (required)
+- `--mode <m>` — Script mode: `detect` or `enforce` (default: `detect`)
+- `--output <dir>` — Output directory (default: `./scripts`)
+- `--webhook <url>` — Include webhook URL in generated scripts
+- `--webhook-token <token>` — Include webhook token in generated scripts
+
+**Example:**
+
+```bash
+# Generate Jamf detection scripts
+nox export --platform jamf --mode detect
+
+# Generate Intune enforcement scripts with webhook
+nox export --platform intune --mode enforce \
+  --webhook https://siem.example.com/webhook \
+  --webhook-token SECRET
+```
+
+---
 
 ## Typical Workflows
 
@@ -100,204 +208,10 @@ sudo nox isolate
 ### Reverting Isolation
 
 ```bash
-# Revert all isolation measures
 sudo nox isolate revert
 ```
 
-## Commands
-
-### `nox scan`
-
-Scan the local system for OpenClaw installations. Automatically detects configuration details including AI model, communication channels, and permissions.
-
-```bash
-nox scan [options]
-```
-
-**Options:**
-
-| Option | Description |
-|--------|-------------|
-| `--all-users` | Scan all user directories (requires sudo) |
-| `--port <port>` | Gateway port to check (default: auto-detect) |
-| `--json` | Output results in JSON format |
-| `--yaml` | Output results in YAML format |
-| `--webhook <url>` | Send results to webhook URL |
-| `--webhook-token <token>` | Bearer token for webhook authentication |
-| `-q, --quiet` | Suppress banner and informational output |
-
-**Example Output:**
-
-```
-✖ INSTALLED & RUNNING
-
-Detection Details:
-┌───────────────┬───────────────┬────────────────────────────────────────┐
-│ Component     │ Status        │ Details                                │
-├───────────────┼───────────────┼────────────────────────────────────────┤
-│ Config        │ Found         │ ~/.clawdbot/clawdbot.json              │
-├───────────────┼───────────────┼────────────────────────────────────────┤
-│ AI Model      │ Configured    │ google/gemini-3-flash-preview (google) │
-├───────────────┼───────────────┼────────────────────────────────────────┤
-│ Autonomous    │ ENABLED       │ Agent has autonomous execution         │
-├───────────────┼───────────────┼────────────────────────────────────────┤
-│ Gateway       │ Listening     │ Port 18789                             │
-└───────────────┴───────────────┴────────────────────────────────────────┘
-
-Configuration Analysis:
-┌─────────────────────────┬─────────────────────────────────────────────┐
-│ Communication Channels  │ Telegram, Slack                             │
-└─────────────────────────┴─────────────────────────────────────────────┘
-```
-
-### `nox purge`
-
-Permanently remove OpenClaw installations. Kills processes, stops services, removes binaries and configuration. Also detects and offers to delete any quarantined items from previous `nox isolate` runs.
-
-```bash
-nox purge [options]
-```
-
-**Options:**
-
-| Option | Description |
-|--------|-------------|
-| `--dry-run` | Preview actions without executing |
-| `-f, --force` | Skip confirmation prompts (also auto-deletes quarantined items) |
-| `--json` | Output results in JSON format |
-| `--webhook <url>` | Send results to webhook URL |
-| `--webhook-token <token>` | Bearer token for webhook authentication |
-| `-q, --quiet` | Suppress banner and informational output |
-
-**Example:**
-
-```bash
-# Preview what would be removed
-nox purge --dry-run
-
-# Remove everything without prompts
-sudo nox purge --force
-```
-
-**Note:** If OpenClaw was previously isolated (via `nox isolate`), purge will detect the quarantined items and ask if you want to permanently delete them.
-
-### `nox isolate`
-
-Isolate the device from OpenClaw activity. Applies all isolation actions: blocks the gateway port, quarantines artifacts, and prevents reinstallation.
-
-```bash
-nox isolate [options]
-```
-
-**Options:**
-
-| Option | Description |
-|--------|-------------|
-| `--port <port>` | Specify port to block (default: auto-detect from scan) |
-| `--dry-run` | Preview actions without executing |
-| `--webhook <url>` | Send isolation alert to webhook |
-| `--webhook-token <token>` | Bearer token for webhook authentication |
-| `--json` | Output results in JSON format |
-| `-f, --force` | Skip confirmation prompts |
-| `-q, --quiet` | Suppress banner |
-
-**Safety Note:** Port blocking only occurs if OpenClaw is detected on that port. The tool will never block a default port without confirmation to avoid disrupting legitimate services.
-
-**Example:**
-
-```bash
-# Full isolation
-sudo nox isolate
-
-# Preview isolation actions
-nox isolate --dry-run
-```
-
-#### `nox isolate revert`
-
-Revert all isolation actions to restore normal operation.
-
-```bash
-nox isolate revert [options]
-```
-
-**Options:**
-
-| Option | Description |
-|--------|-------------|
-| `--port <port>` | Specify port to unblock |
-| `--dry-run` | Preview actions without executing |
-| `--json` | Output results in JSON format |
-| `-f, --force` | Skip confirmation prompts |
-| `-q, --quiet` | Suppress banner |
-
-**Example:**
-
-```bash
-# Revert all isolation measures
-sudo nox isolate revert
-```
-
-#### `nox isolate list`
-
-List quarantined items.
-
-```bash
-nox isolate list [--json] [-q]
-# Alias: nox isolate ls
-```
-
-### `nox export`
-
-Export MDM deployment scripts for fleet-wide detection and enforcement.
-
-```bash
-nox export --platform <platform> [options]
-```
-
-**Options:**
-
-| Option | Description |
-|--------|-------------|
-| `--platform <p>` | MDM platform: `jamf`, `intune`, or `jumpcloud` (required) |
-| `--mode <m>` | Script mode: `detect` or `enforce` (default: `detect`) |
-| `--output <dir>` | Output directory (default: `./scripts`) |
-| `--webhook <url>` | Include webhook URL in generated scripts |
-| `--webhook-token <token>` | Include webhook token in generated scripts |
-
-**Example:**
-
-```bash
-# Generate Jamf detection scripts
-nox export --platform jamf --mode detect --output ./jamf-scripts
-
-# Generate Intune enforcement scripts with webhook
-nox export --platform intune --mode enforce \
-  --webhook https://siem.example.com/webhook \
-  --webhook-token SECRET
-```
-
-## Command Summary
-
-| Command | Description |
-|---------|-------------|
-| `nox scan` | Scan for OpenClaw installations |
-| `nox purge` | Detect and remove OpenClaw |
-| `nox isolate` | Apply isolation (block port, quarantine, lockdown) |
-| `nox isolate revert` | Revert all isolation actions |
-| `nox isolate list` | List quarantined items |
-| `nox export` | Export MDM deployment scripts |
-
-## Exit Codes
-
-| Code | Constant | Meaning |
-|------|----------|---------|
-| 0 | `CLEAN` | OpenClaw not installed |
-| 1 | `DETECTED` | OpenClaw detected |
-| 2 | `ERROR` | Script/runtime error |
-| 3 | `REMEDIATED` | Enforcement successful |
-| 4 | `ENFORCE_FAILED` | Enforcement failed |
-| 5 | `ISOLATED` | Isolation applied |
+---
 
 ## Detection Capabilities
 
@@ -319,13 +233,11 @@ The detector scans for:
 
 When a config file is found, the scanner extracts:
 
-| Field | Description |
-|-------|-------------|
-| **AI Model** | The LLM model (e.g., `claude-3-opus`, `gpt-4`, `gemini-flash`) |
-| **API Provider** | Provider (anthropic, openai, google, mistral, etc.) |
-| **Communication Channels** | Telegram, WhatsApp, Slack, Discord, Email, SMS, etc. |
-| **Autonomous Mode** | Whether agent can act without human approval |
-| **Permissions** | File access, workspace path, native skills |
+- **AI Model** — The LLM model (e.g., `claude-3-opus`, `gpt-4`, `gemini-flash`)
+- **API Provider** — Provider (anthropic, openai, google, mistral, etc.)
+- **Communication Channels** — Telegram, WhatsApp, Slack, Discord, Email, SMS
+- **Autonomous Mode** — Whether agent can act without human approval
+- **Permissions** — File access, workspace path, native skills
 
 ### Platform-Specific Paths
 
@@ -344,6 +256,8 @@ When a config file is found, the scanner extracts:
 - CLI: `%LOCALAPPDATA%\Programs\openclaw\openclaw.exe`
 - Config: `%USERPROFILE%\.clawdbot`, `%USERPROFILE%\.openclaw`, `%APPDATA%\OpenClaw`
 - Service: Windows Service named `openclaw`
+
+---
 
 ## SIEM Integration
 
@@ -366,8 +280,6 @@ Send detection and enforcement results to your SIEM or alerting platform via web
   },
   "detection": {
     "summary": "installed-and-running",
-    "platform": "darwin",
-    "hostname": "MacBook-Pro.local",
     "config": {
       "found": true,
       "path": "/Users/jsmith/.clawdbot/clawdbot.json",
@@ -375,9 +287,7 @@ Send detection and enforcement results to your SIEM or alerting platform via web
         "model": "google/gemini-3-flash-preview",
         "apiProvider": "google",
         "autonomousMode": true,
-        "channels": {
-          "telegram": true
-        }
+        "channels": { "telegram": true }
       }
     },
     "gateway": { "found": true, "port": 18789, "listening": true },
@@ -398,13 +308,13 @@ Send detection and enforcement results to your SIEM or alerting platform via web
 
 ### Authentication
 
-Use bearer token authentication with the `--webhook-token` option:
+Use bearer token authentication:
 
 ```bash
 nox scan --webhook https://siem.example.com/webhook --webhook-token YOUR_SECRET_TOKEN
 ```
 
-The token is sent in the `Authorization: Bearer <token>` header.
+---
 
 ## MDM Deployment
 
@@ -426,6 +336,21 @@ See detailed integration guides:
 - [Microsoft Intune Integration](docs/intune.md)
 - [JumpCloud Integration](docs/jumpcloud.md)
 
+---
+
+## Exit Codes
+
+| Code | Constant | Meaning |
+|------|----------|---------|
+| 0 | `CLEAN` | OpenClaw not installed |
+| 1 | `DETECTED` | OpenClaw detected |
+| 2 | `ERROR` | Script/runtime error |
+| 3 | `REMEDIATED` | Enforcement successful |
+| 4 | `ENFORCE_FAILED` | Enforcement failed |
+| 5 | `ISOLATED` | Isolation applied |
+
+---
+
 ## Configuration
 
 ### Environment Variables
@@ -444,29 +369,25 @@ See detailed integration guides:
 | `-v, --version` | Output version number |
 | `-h, --help` | Display help |
 
+---
+
 ## Troubleshooting
 
 ### Permission Errors
 
-The `purge` and `isolate` commands require administrator privileges and will exit with an error if not run with sudo:
+The `purge` and `isolate` commands require administrator privileges:
 
 ```bash
 # macOS/Linux
-sudo nox purge --all
+sudo nox purge
 sudo nox isolate
-sudo nox isolate revert
 
 # Windows (run as Administrator)
-nox purge --all
+nox purge
 nox isolate
 ```
 
-**Tip:** Use `--dry-run` to preview actions without requiring sudo:
-
-```bash
-nox purge --all --dry-run
-nox isolate --dry-run
-```
+**Tip:** Use `--dry-run` to preview actions without requiring sudo.
 
 ### Webhook Failures
 
@@ -486,6 +407,8 @@ nox isolate --dry-run
 The tool only blocks ports where OpenClaw is actually detected. If no gateway is found:
 - Use `--port <port>` to explicitly specify the port
 - Check if OpenClaw is using a non-standard port
+
+---
 
 ## Development
 
@@ -511,7 +434,6 @@ nox-openclaw-detector/
 │   ├── branding.ts       # Version and branding
 │   ├── commands/         # Command handlers
 │   ├── detector/         # Detection modules
-│   │   └── detection-config.ts  # Extensible detection patterns
 │   ├── enforcer/         # Enforcement modules
 │   ├── isolator/         # Isolation modules
 │   ├── reporter/         # Output formatting
@@ -525,6 +447,8 @@ nox-openclaw-detector/
 └── scripts/              # Generated MDM scripts
 ```
 
+---
+
 ## License
 
 Copyright 2026 Nox Security. All rights reserved.
@@ -532,4 +456,4 @@ Copyright 2026 Nox Security. All rights reserved.
 ## Support
 
 - Email: arampeleschen@gmail.com
-- Issues: https://github.com/nox-security/openclaw-detector/issues
+- Issues: https://github.com/Arampc/Nox-OpenClaw-Hunter/issues
