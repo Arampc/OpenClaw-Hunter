@@ -9,9 +9,9 @@
 
 # Nox OpenClaw Hunter
 
-**Detect, remove, and isolate OpenClaw autonomous AI agents across your device fleet.**
+**Hunt, purge, and isolate OpenClaw autonomous AI agents across your device fleet.**
 
-A cross-platform CLI tool for security teams to identify and remove OpenClaw (formerly Clawdbot/Moltbot) installations on managed devices. Features purge capabilities, isolation capabilities, and SIEM integration for fleet-wide visibility.
+A cross-platform CLI tool for security teams to detect, hunt, and neutralize OpenClaw (formerly Clawdbot/Moltbot) installations on managed devices. Features comprehensive detection, purge capabilities, isolation controls, and SIEM integration for fleet-wide visibility.
 
 ---
 
@@ -24,7 +24,7 @@ npm install -g nox-openclaw-hunter
 # Scan for OpenClaw installations
 nox scan
 
-# Remove OpenClaw (preview first)
+# Hunt and purge OpenClaw (preview first)
 nox purge --dry-run
 sudo nox purge
 
@@ -38,7 +38,7 @@ sudo nox isolate
 
 - **Detection** — Comprehensive scanning for OpenClaw CLI binaries, app bundles, configurations, services, processes, Docker containers, and network activity
 - **Configuration Analysis** — Extract AI model, communication channels (Telegram, WhatsApp, Slack), and permissions from agent config
-- **Purge** — Kill processes, stop services, remove binaries and configurations
+- **Purge** — Kill processes, stop services, purge binaries and configurations
 - **Isolation** — Block gateway ports via firewall, quarantine artifacts, prevent reinstallation
 - **Multi-platform** — Full support for macOS, Linux, and Windows
 - **MDM Integration** — Export deployment scripts for Jamf Pro, Microsoft Intune, and JumpCloud
@@ -104,7 +104,7 @@ Detection Details:
 
 ### `nox purge`
 
-Permanently remove OpenClaw installations. Kills processes, stops services, removes binaries and configuration.
+Hunt and permanently purge OpenClaw installations. Kills processes, stops services, purges binaries and configuration.
 
 ```bash
 nox purge [options]
@@ -120,10 +120,10 @@ nox purge [options]
 **Example:**
 
 ```bash
-# Preview what would be removed
+# Preview what would be purged
 nox purge --dry-run
 
-# Remove everything
+# Purge everything
 sudo nox purge --force
 ```
 
@@ -154,7 +154,7 @@ nox isolate list
 
 ### `nox export`
 
-Export MDM deployment scripts for fleet-wide detection and removal.
+Export MDM deployment scripts for fleet-wide detection and hunting.
 
 ```bash
 nox export --platform <platform> [options]
@@ -195,10 +195,10 @@ nox scan
 # 1. Detect what's installed
 nox scan
 
-# 2. Preview removal
+# 2. Preview purge actions
 nox purge --dry-run
 
-# 3. Remove OpenClaw
+# 3. Hunt and purge OpenClaw
 sudo nox purge
 
 # 4. Isolate to prevent re-infection
