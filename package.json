@@ -18,7 +18,12 @@
     "build": "tsc",
     "start": "node bin/nox.js",
     "prepare": "npm run build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "compile": "bun build ./src/index.ts --compile --outfile nox",
+    "compile:macos-arm": "bun build ./src/index.ts --compile --target=bun-darwin-arm64 --outfile nox-macos-arm64",
+    "compile:macos-x64": "bun build ./src/index.ts --compile --target=bun-darwin-x64 --outfile nox-macos-x64",
+    "compile:linux": "bun build ./src/index.ts --compile --target=bun-linux-x64 --outfile nox-linux",
+    "compile:windows": "bun build ./src/index.ts --compile --target=bun-windows-x64 --outfile nox-win.exe"
   },
   "keywords": [
     "security",
