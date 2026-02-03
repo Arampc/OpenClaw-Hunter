@@ -10,8 +10,8 @@ const require = createRequire(import.meta.url);
 const pkg = require('../package.json') as { version: string };
 
 export const VERSION = pkg.version;
-export const TOOL_NAME = 'nox-openclaw-detector';
-export const DISPLAY_NAME = 'Nox OpenClaw Detector';
+export const TOOL_NAME = 'nox-openclaw-hunter';
+export const DISPLAY_NAME = 'Nox OpenClaw Hunter';
 export const COMPANY = 'Nox Security';
 
 /**
@@ -33,7 +33,7 @@ ${chalk.cyan('╚═╝  ╚═══╝ ╚═════╝ ╚═╝  ╚═
 export function printBanner(showVersion = true): void {
   console.log(BANNER_ART);
   if (showVersion) {
-    console.log(chalk.bold(`OpenClaw Detector v${VERSION}`));
+    console.log(chalk.bold(`OpenClaw Hunter v${VERSION}`));
     console.log(chalk.dim(COMPANY));
     console.log();
   }

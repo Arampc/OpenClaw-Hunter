@@ -23,7 +23,7 @@ export function createProgram(): Command {
 
   program
     .name('nox')
-    .description(`${DISPLAY_NAME} - OpenClaw Detection & Enforcement CLI by ${COMPANY}`)
+    .description(`${DISPLAY_NAME} - Hunt, purge, and isolate OpenClaw by ${COMPANY}`)
     .version(VERSION, '-v, --version', 'Output the current version')
     .option('--debug', 'Enable debug logging');
 
