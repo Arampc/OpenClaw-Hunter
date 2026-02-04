@@ -1,4 +1,4 @@
-![OpenClaw Hunter](./repo.png)
+![OpenClaw Hunter](./crab_repo.jpeg)
 
 # OpenClaw Hunter
 
@@ -14,13 +14,16 @@
 npm install -g nox-openclaw-hunter
 ```
 
-Or from source:
+<details>
+<summary><strong>Or from source</strong></summary>
 
 ```bash
 git clone https://github.com/Arampc/OpenClaw-Hunter.git
 cd OpenClaw-Hunter
 npm install && npm run build && npm link
 ```
+
+</details>
 
 <details>
 <summary><strong>Deploy via MDM (scripts)</strong></summary>
@@ -204,17 +207,9 @@ OpenClaw Hunter can be deployed across your fleet via **MDM (Mobile Device Manag
 <details>
 <summary><strong>Step-by-step: add the script to JumpCloud</strong></summary>
 
-**Step 1 — Generate the scripts**
+**Step 1 — Use the scripts**
 
-On a machine with OpenClaw Hunter installed, run:
-
-```bash
-nox export --platform jumpcloud --mode detect --output ./jumpcloud-scripts
-```
-
-This creates `nox-scan.sh` (macOS/Linux) and `nox-scan.ps1` (Windows) in `./jumpcloud-scripts`.
-
-*Alternatively,* you can copy the scripts from the repo: use `nox-scan.sh` and `nox-scan.ps1` for detection, and `nox-purge.sh` and `nox-purge.ps1` for purge. Upload them to your MDM as needed.
+Use `nox-scan.sh` and `nox-scan.ps1` for detection, and `nox-purge.sh` and `nox-purge.ps1` for purge.
 
 ---
 
@@ -242,26 +237,13 @@ This creates `nox-scan.sh` (macOS/Linux) and `nox-scan.ps1` (Windows) in `./jump
 | Linux | Linux | `nox-scan.sh` |
 | Windows | Windows, Shell = PowerShell, Run As = Administrator | `nox-scan.ps1` |
 
-For **purge**, generate scripts with `--mode purge` and use `nox-purge.sh` / `nox-purge.ps1`; set **Timeout** to **300** seconds.
-
-```bash
-nox export --platform jumpcloud --mode purge --output ./jumpcloud-scripts
-```
+For **purge**, use `nox-purge.sh` / `nox-purge.ps1`; set **Timeout** to **300** seconds.
 
 ---
 
 **Step 4 — Assign to devices**
 
 Open the command → **Device Groups** or **Systems** tab → select the groups or systems → **Save**.
-
----
-
-**Step 5 — Run the command**
-
-- **Manual run:** Open the command → **Systems** tab → select one or more systems → **Run** (or use **Run** from the Commands list).  
-- **Scheduled:** If you set a **Schedule** in Step 2, the command runs automatically (e.g. daily).  
-- **Trigger:** If you set a **Trigger**, run it via the JumpCloud API using the trigger name.  
-- **View results:** Open the command → **Results** tab to see exit codes and output per system (e.g. `0` = clean, `1` = OpenClaw detected).
 
 </details>
 

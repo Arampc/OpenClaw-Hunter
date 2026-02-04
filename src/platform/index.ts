@@ -49,6 +49,12 @@ export interface Platform {
 
   /** List of local user account names (for multi-user scan). */
   getAllUsers(): Promise<string[]>;
+
+  /** [Windows only] Get WSL2 state directory paths. */
+  getWsl2StateDirs?(): Promise<string[]>;
+
+  /** [Windows only] Get WSL2 CLI binary locations. */
+  getWsl2CliLocations?(): Promise<string[]>;
 }
 
 import { darwin } from './darwin.js';
