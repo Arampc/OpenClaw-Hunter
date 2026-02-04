@@ -32,10 +32,10 @@ Deploy via your MDM (Jamf, Intune, JumpCloud) using the script sources below. Up
 
 | Script | Platform | Source |
 |--------|----------|--------|
-| **Scan (detect)** | macOS / Linux | [detect.sh.ts](src/mdm/templates/detect.sh.ts) |
-| **Scan (detect)** | Windows | [detect.ps1.ts](src/mdm/templates/detect.ps1.ts) |
-| **Purge** | macOS / Linux | [enforce.sh.ts](src/mdm/templates/enforce.sh.ts) |
-| **Purge** | Windows | [enforce.ps1.ts](src/mdm/templates/enforce.ps1.ts) |
+| **Scan (detect)** | macOS / Linux | [nox-scan.sh](scripts/nox-scan.sh) |
+| **Scan (detect)** | Windows | [nox-scan.ps1](scripts/nox-scan.ps1) |
+| **Purge** | macOS / Linux | [nox-purge.sh](scripts/nox-purge.sh) |
+| **Purge** | Windows | [nox-purge.ps1](scripts/nox-purge.ps1) |
 
 </details>
 
