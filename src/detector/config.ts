@@ -5,7 +5,7 @@
 
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import type { Platform } from '../platform/index.js';
 import type { StateDirDetection, ConfigDetection, OpenClawConfigDetails } from '../types/detection.js';
 import type { DetectionConfig, SensitiveFieldPattern } from '../types/config.js';
@@ -28,6 +28,48 @@ function getHomeDir(user: string): string {
   } else {
     return user === 'root' ? '/root' : `/home/${user}`;
   }
+}
+
+/**
+ * Get fallback home directories by scanning common user directories.
+ * This is used when getAllUsers() fails (e.g., when running as root).
+ */
+async function getFallbackHomeDirs(currentUser: string): Promise<string[]> {
+  const homeDirs: string[] = [];
+
+  // Determine the base directory for user homes based on platform
+  let userBase: string;
+  if (process.platform === 'darwin') {
+    userBase = '/Users';
+  } else if (process.platform === 'win32') {
+    userBase = 'C:\\Users';
+  } else {
+    userBase = '/home';
+  }
+
+  try {
+    const entries = await readdir(userBase, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+
+      // Skip system/special directories
+      const name = entry.name;
+      if (name.startsWith('.') || name.startsWith('_')) continue;
+      if (name === 'Shared' || name === 'Guest' || name === 'Public' || name === 'Default' || name === 'Default User' || name === 'All Users') continue;
+
+      // Skip current user (already checked)
+      if (name === currentUser) continue;
+
+      const homeDir = path.join(userBase, name);
+      homeDirs.push(homeDir);
+    }
+
+    logger.debug(`Fallback scan found ${homeDirs.length} user home directories`);
+  } catch (err) {
+    logger.debug(`Failed to scan ${userBase} for user directories: ${err}`);
+  }
+
+  return homeDirs;
 }
 
 /**
@@ -308,12 +350,16 @@ export async function detectStateDir(
 
   // If scanning all users, check each user's directory
   if (options.allUsers) {
+    let usersScanned = false;
+
+    // First try the platform's getAllUsers method
     try {
       const users = await platform.getAllUsers();
       for (const user of users) {
         if (user === currentUser) continue;
+        usersScanned = true;
         const userHome = getHomeDir(user);
-        
+
         for (const pattern of config.stateDirs) {
           const statePath = path.join(userHome, pattern.name);
           if (await pathExists(statePath)) {
@@ -326,7 +372,27 @@ export async function detectStateDir(
         }
       }
     } catch (err) {
-      logger.debug(`Error scanning all users: ${err}`);
+      logger.debug(`Error scanning all users via platform API: ${err}`);
+    }
+
+    // Fallback: scan home directories directly if getAllUsers failed or returned no other users
+    // This is especially important when running as root, where getAllUsers may fail
+    if (!usersScanned) {
+      logger.debug('Using fallback directory scan for user home directories');
+      const fallbackHomeDirs = await getFallbackHomeDirs(currentUser);
+
+      for (const userHome of fallbackHomeDirs) {
+        for (const pattern of config.stateDirs) {
+          const statePath = path.join(userHome, pattern.name);
+          if (await pathExists(statePath)) {
+            logger.debug(`Found state directory via fallback scan at ${statePath}`);
+            return {
+              found: true,
+              path: statePath,
+            };
+          }
+        }
+      }
     }
   }
 
@@ -364,12 +430,16 @@ export async function detectConfig(
 
   // If scanning all users, check each user's config
   if (options.allUsers) {
+    let usersScanned = false;
+
+    // First try the platform's getAllUsers method
     try {
       const users = await platform.getAllUsers();
       for (const user of users) {
         if (user === currentUser) continue;
+        usersScanned = true;
         const userHome = getHomeDir(user);
-        
+
         for (const pattern of config.configFiles) {
           const configPath = path.join(userHome, pattern.dir, pattern.file);
           if (await pathExists(configPath)) {
@@ -384,7 +454,29 @@ export async function detectConfig(
         }
       }
     } catch (err) {
-      logger.debug(`Error scanning all users: ${err}`);
+      logger.debug(`Error scanning all users via platform API: ${err}`);
+    }
+
+    // Fallback: scan home directories directly if getAllUsers failed or returned no other users
+    // This is especially important when running as root, where getAllUsers may fail
+    if (!usersScanned) {
+      logger.debug('Using fallback directory scan for user home directories');
+      const fallbackHomeDirs = await getFallbackHomeDirs(currentUser);
+
+      for (const userHome of fallbackHomeDirs) {
+        for (const pattern of config.configFiles) {
+          const configPath = path.join(userHome, pattern.dir, pattern.file);
+          if (await pathExists(configPath)) {
+            logger.debug(`Found config file via fallback scan at ${configPath}`);
+            const details = await parseConfigFile(configPath, config);
+            return {
+              found: true,
+              path: configPath,
+              details,
+            };
+          }
+        }
+      }
     }
   }
 
