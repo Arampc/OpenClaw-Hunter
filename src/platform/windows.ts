@@ -15,6 +15,63 @@ function getLocalAppData(): string {
   return process.env.LOCALAPPDATA ?? path.join(process.env.USERPROFILE ?? 'C:\\Users\\User', 'AppData', 'Local');
 }
 
+/**
+ * Get list of installed WSL2 distributions.
+ */
+async function getWslDistros(): Promise<string[]> {
+  const distros: string[] = [];
+  try {
+    const { stdout } = await exec('wsl --list --quiet 2>nul', { timeout: 10000 });
+    // WSL output may have BOM or encoding issues, clean it up
+    const lines = stdout.replace(/\x00/g, '').trim().split(/\r?\n/).filter(Boolean);
+    for (const line of lines) {
+      const distro = line.trim();
+      if (distro && !distro.toLowerCase().includes('windows subsystem')) {
+        distros.push(distro);
+      }
+    }
+  } catch {
+    /* WSL not installed or no distros */
+  }
+  return distros;
+}
+
+/**
+ * Get WSL2 home directory paths for all users across all distros.
+ * Returns paths in the format: \\wsl.localhost\<distro>\home\<user>
+ */
+async function getWsl2HomePaths(): Promise<string[]> {
+  const homes: string[] = [];
+  const distros = await getWslDistros();
+  
+  for (const distro of distros) {
+    // Check both \\wsl.localhost and \\wsl$ (older format)
+    const wslPaths = [
+      `\\\\wsl.localhost\\${distro}\\home`,
+      `\\\\wsl$\\${distro}\\home`,
+    ];
+    
+    for (const wslHome of wslPaths) {
+      try {
+        const { stdout } = await exec(`dir /b "${wslHome}" 2>nul`, { timeout: 5000 });
+        const users = stdout.trim().split(/\r?\n/).filter(Boolean);
+        for (const user of users) {
+          if (user && user !== '.' && user !== '..') {
+            homes.push(path.join(wslHome, user));
+          }
+        }
+        // Also check /root
+        homes.push(`\\\\wsl.localhost\\${distro}\\root`);
+        break; // One path format worked, no need to try the other
+      } catch {
+        /* Path not accessible */
+      }
+    }
+  }
+  
+  return homes;
+}
+
 export const windows: Platform = {
   name: 'windows' as PlatformName,
 
@@ -45,6 +102,56 @@ export const windows: Platform = {
       ? path.join(base, 'Users', user)
       : path.join(base, 'Users', os.userInfo().username);
     return path.join(home, '.openclaw');
+  },
+
+  /**
+   * Get all WSL2 state directory paths (config directories in WSL2 installations).
+   */
+  async getWsl2StateDirs(): Promise<string[]> {
+    const stateDirs: string[] = [];
+    const wslHomes = await getWsl2HomePaths();
+    const configNames = ['.openclaw', '.clawbot', '.clawdbot', '.moltbot'];
+    
+    for (const home of wslHomes) {
+      for (const configName of configNames) {
+        stateDirs.push(path.join(home, configName));
+      }
+    }
+    
+    return stateDirs;
+  },
+
+  /**
+   * Get WSL2 CLI binary locations.
+   */
+  async getWsl2CliLocations(): Promise<string[]> {
+    const locations: string[] = [];
+    const wslHomes = await getWsl2HomePaths();
+    const binaryNames = ['openclaw', 'moltbot', 'clawdbot', 'clawbot'];
+    
+    for (const home of wslHomes) {
+      for (const name of binaryNames) {
+        // Common install locations in Linux
+        locations.push(
+          path.join(home, '.local', 'bin', name),
+          path.join(home, 'bin', name),
+        );
+      }
+    }
+    
+    // Also check common system paths via WSL
+    const distros = await getWslDistros();
+    for (const distro of distros) {
+      for (const name of binaryNames) {
+        locations.push(
+          `\\\\wsl.localhost\\${distro}\\usr\\local\\bin\\${name}`,
+          `\\\\wsl.localhost\\${distro}\\usr\\bin\\${name}`,
+          `\\\\wsl.localhost\\${distro}\\opt\\${name}\\${name}`,
+        );
+      }
+    }
+    
+    return locations;
   },
 
   getServiceName(_profile?: string): string {

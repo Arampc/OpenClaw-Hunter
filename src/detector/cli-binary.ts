@@ -51,6 +51,25 @@ export async function detectCliBinary(
     }
   }
 
+  // On Windows, also check WSL2 paths
+  if (platform.name === 'windows' && platform.getWsl2CliLocations) {
+    try {
+      const wsl2Locations = await platform.getWsl2CliLocations();
+      for (const loc of wsl2Locations) {
+        if (await pathExists(loc)) {
+          logger.debug(`Found CLI binary in WSL2 at ${loc}`);
+          return {
+            found: true,
+            path: loc,
+            version: undefined, // Can't easily get version from WSL2 binary via Windows
+          };
+        }
+      }
+    } catch (err) {
+      logger.debug(`Error checking WSL2 CLI locations: ${err}`);
+    }
+  }
+
   // Fallback: check if any of the binaries are in PATH
   for (const binaryName of CLI_BINARY_NAMES) {
     try {

@@ -394,6 +394,24 @@ export async function detectStateDir(
         }
       }
     }
+
+    // On Windows, also check WSL2 state directories
+    if (platform.name === 'windows' && platform.getWsl2StateDirs) {
+      try {
+        const wsl2StateDirs = await platform.getWsl2StateDirs();
+        for (const statePath of wsl2StateDirs) {
+          if (await pathExists(statePath)) {
+            logger.debug(`Found state directory in WSL2 at ${statePath}`);
+            return {
+              found: true,
+              path: statePath,
+            };
+          }
+        }
+      } catch (err) {
+        logger.debug(`Error checking WSL2 state directories: ${err}`);
+      }
+    }
   }
 
   logger.debug('State directory not found');
@@ -476,6 +494,35 @@ export async function detectConfig(
             };
           }
         }
+      }
+    }
+
+    // On Windows, also check WSL2 config files
+    if (platform.name === 'windows' && platform.getWsl2StateDirs) {
+      try {
+        const wsl2StateDirs = await platform.getWsl2StateDirs();
+        for (const stateDir of wsl2StateDirs) {
+          // Config files are typically in the state directory
+          for (const pattern of config.configFiles) {
+            // For WSL2, the state dir already includes the config dir name (e.g., .openclaw)
+            // So we just need to check for the config file directly
+            const configDirName = path.basename(stateDir);
+            if (configDirName === pattern.dir) {
+              const configPath = path.join(stateDir, pattern.file);
+              if (await pathExists(configPath)) {
+                logger.debug(`Found config file in WSL2 at ${configPath}`);
+                const details = await parseConfigFile(configPath, config);
+                return {
+                  found: true,
+                  path: configPath,
+                  details,
+                };
+              }
+            }
+          }
+        }
+      } catch (err) {
+        logger.debug(`Error checking WSL2 config files: ${err}`);
       }
     }
   }
