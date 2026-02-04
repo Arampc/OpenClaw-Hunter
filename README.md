@@ -1,11 +1,4 @@
-```
-███╗   ██╗ ██████╗ ██╗  ██╗
-████╗  ██║██╔═══██╗╚██╗██╔╝
-██╔██╗ ██║██║   ██║ ╚███╔╝ 
-██║╚██╗██║██║   ██║ ██╔██╗ 
-██║ ╚████║╚██████╔╝██╔╝ ██╗
-╚═╝  ╚═══╝ ╚═════╝ ╚═╝  ╚═╝
-```
+![OpenClaw Hunter](./repo.png)
 
 # OpenClaw Hunter
 
@@ -22,8 +15,8 @@ npm install -g nox-openclaw-hunter
 Or from source:
 
 ```bash
-git clone https://github.com/Arampc/Nox-OpenClaw-Hunter.git
-cd Nox-OpenClaw-Hunter
+git clone https://github.com/Arampc/OpenClaw-Hunter.git
+cd OpenClaw-Hunter
 npm install && npm run build && npm link
 ```
 
@@ -133,8 +126,8 @@ MIT
 ---
 
 **Support:** arampeleschen@gmail.com, ilai.goldschmidt@gmail.com  
-**Issues:** [github.com/Arampc/Nox-OpenClaw-Hunter/issues](https://github.com/Arampc/Nox-OpenClaw-Hunter/issues)
+**Issues:** [github.com/Arampc/OpenClaw-Hunter/issues](https://github.com/Arampc/OpenClaw-Hunter/issues)
 
 ---
 
-**Nox Security™**
+**OpenClaw Hunter ©**

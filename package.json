@@ -1,7 +1,7 @@
 {
   "name": "nox-openclaw-hunter",
   "version": "1.0.0",
-  "description": "OpenClaw Detection & Removal CLI by Nox Security",
+  "description": "OpenClaw Detection & Removal CLI by OpenClaw Hunter",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -35,14 +35,14 @@
     "mdm",
     "siem"
   ],
-  "author": "Nox Security <support@nox.security>",
+  "author": "Aram Peles Chen and Ilai Goldschmidt",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Arampc/Nox-OpenClaw-Hunter.git"
+    "url": "https://github.com/Arampc/OpenClaw-Hunter.git"
   },
   "bugs": {
-    "url": "https://github.com/Arampc/Nox-OpenClaw-Hunter/issues"
+    "url": "https://github.com/Arampc/OpenClaw-Hunter/issues"
   },
   "homepage": "https://nox.security",
   "dependencies": {

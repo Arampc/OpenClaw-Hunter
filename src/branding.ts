@@ -1,5 +1,5 @@
 /**
- * Nox Security branding constants and utilities.
+ * OpenClaw Hunter branding constants and utilities.
  */
 
 import chalk from 'chalk';
@@ -11,23 +11,47 @@ const pkg = require('../package.json') as { version: string };
 export const VERSION = pkg.version;
 
 export const TOOL_NAME = 'nox-openclaw-hunter';
-export const DISPLAY_NAME = 'Nox OpenClaw Hunter';
-export const COMPANY = 'Nox Security';
+export const DISPLAY_NAME = 'OpenClaw Hunter';
+export const COMPANY = 'OpenClaw Hunter';
 
 /**
  * ASCII art banner for the CLI.
  */
 export const BANNER_ART = `
-${chalk.cyan('███╗   ██╗ ██████╗ ██╗  ██╗')}
-${chalk.cyan('████╗  ██║██╔═══██╗╚██╗██╔╝')}
-${chalk.cyan('██╔██╗ ██║██║   ██║ ╚███╔╝ ')}
-${chalk.cyan('██║╚██╗██║██║   ██║ ██╔██╗ ')}
-${chalk.cyan('██║ ╚████║╚██████╔╝██╔╝ ██╗')}
-${chalk.cyan('╚═╝  ╚═══╝ ╚═════╝ ╚═╝  ╚═╝')}
+${chalk.cyan('                                                       ')}
+${chalk.cyan('                                                       ')}
+${chalk.cyan('                                                       ')}
+${chalk.cyan('                                                       ')}
+${chalk.cyan('     xnvccz                              cczccu        ')}
+${chalk.cyan('   xxxccccz                              czCQJcc       ')}
+${chalk.cyan('   xxvccccz                              ccczCLcc      ')}
+${chalk.cyan('  xxxcccccz                              cccczLXc      ')}
+${chalk.cyan('  nxrxccccccccYXcz               rxxxcccccccccXzc      ')}
+${chalk.cyan('   xxxnccccccXQYc                 xxxncccccccccc       ')}
+${chalk.cyan('    nxxxucczQ0Ucz                  xxxxucccccccz       ')}
+${chalk.cyan('      xxxxxxxx uvrx\\I[vccccccc.>cccu xxxxxxxx          ')}
+${chalk.cyan('           OOLvxxvcccccccccccccccccccX0OOZ             ')}
+${chalk.cyan('           xxxxvcccccccccccccccccccccccccu             ')}
+${chalk.cyan('         rxxxxvccccccccccccccccccccccX0Jzc             ')}
+${chalk.cyan('        xxxxxuccccccccccccccccccccccccXLCccU           ')}
+${chalk.cyan('  OOOOOzxxxxnccccccccccccccccccccccccccXLJczOO0OOOO    ')}
+${chalk.cyan('OOOOOOOUxxxxncccccccccccccccccccccccccccL0cYOOOOOOOOO  ')}
+${chalk.cyan('OOOOm###xxxxxncccccccccccccccccccccccccccL0cc####*mOOOO')}
+${chalk.cyan('OOO   mOOnxxxxnccuxxxucccccccccccccccccczLzczOOOm   OOO')}
+${chalk.cyan('    OOOOCuxxxrnccnxxucvvccccccccccccccYQJcXOOOOOO      ')}
+${chalk.cyan('   OOOO   xxxxxxuccccnxxxcccccccccccccYXcc    OOOO     ')}
+${chalk.cyan('   OOO     nxxxxxxuvcuxxucccccccccccccccv      OOO     ')}
+${chalk.cyan('          OOOQJuxxxxxnncccccccccccccYLOOOOO            ')}
+${chalk.cyan('        QOOOOOOOOxxxxxxxxxxnnnnnvcJOOOOOOOOOQ          ')}
+${chalk.cyan('        OOOO                             OOOO          ')}
+${chalk.cyan('                                                       ')}
+${chalk.cyan('                                                       ')}
+${chalk.cyan('                                                       ')}
+${chalk.cyan('                                                       ')}
 `;
 
 /**
- * Print the Nox banner to console.
+ * Print the Hunter to console.
  * @param showVersion - Whether to show the version line
  */
 export function printBanner(showVersion = true): void {
