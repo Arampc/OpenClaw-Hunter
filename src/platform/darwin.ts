@@ -9,7 +9,15 @@ import type { PlatformName } from '../types/detection.js';
 import { exec, validateServiceName, validateProcessName, validatePid, validatePort } from '../utils/exec.js';
 import { pathExists } from '../utils/fs.js';
 
-const GATEWAY_SERVICE_LABEL = 'bot.molt.gateway';
+// All known service label patterns for OpenClaw variants
+const GATEWAY_SERVICE_LABELS = [
+  'ai.openclaw.gateway',
+  'bot.molt.gateway',
+  'com.clawdbot.gateway',
+  'com.clawbot.gateway',
+  'com.moltbot.gateway',
+  'com.openclaw.gateway',
+];
 const QUARANTINE_BASE = '/var/nox-quarantine';
 
 export const darwin: Platform = {
@@ -42,40 +50,133 @@ export const darwin: Platform = {
   },
 
   getServiceName(_profile?: string): string {
-    return GATEWAY_SERVICE_LABEL;
+    // Return the first label as the primary, but checkServiceRunning checks all
+    return GATEWAY_SERVICE_LABELS[0];
   },
 
   async checkServiceRunning(name: string): Promise<boolean> {
-    try {
-      const safeName = validateServiceName(name);
-      const { stdout } = await exec(`launchctl list ${safeName} 2>/dev/null || true`, {
-        timeout: 5000,
-      });
-      return stdout.includes(safeName) && !stdout.includes('Could not find');
-    } catch {
-      return false;
+    // Check all known service labels, not just the one passed in
+    const labelsToCheck = name ? [name, ...GATEWAY_SERVICE_LABELS] : GATEWAY_SERVICE_LABELS;
+    const uniqueLabels = [...new Set(labelsToCheck)];
+
+    for (const label of uniqueLabels) {
+      try {
+        const safeName = validateServiceName(label);
+        const { stdout } = await exec(`launchctl list ${safeName} 2>/dev/null || true`, {
+          timeout: 5000,
+        });
+        if (stdout.includes(safeName) && !stdout.includes('Could not find')) {
+          return true;
+        }
+      } catch {
+        // Continue checking other labels
+      }
     }
+    return false;
   },
 
   async stopService(name: string): Promise<void> {
-    const safeName = validateServiceName(name);
-    await exec(`launchctl unload ~/Library/LaunchAgents/${safeName}.plist 2>/dev/null || true`);
-    await exec(`launchctl bootout gui/$(id -u) ${safeName} 2>/dev/null || true`);
-    await exec(`launchctl remove ${safeName} 2>/dev/null || true`);
+    // Stop all known service labels for ALL users
+    const labelsToStop = [name, ...GATEWAY_SERVICE_LABELS];
+    const uniqueLabels = [...new Set(labelsToStop)];
+
+    // Get all user UIDs for bootout
+    const { readdir } = await import('node:fs/promises');
+    const userDirs = await readdir('/Users').catch(() => []);
+    const userUids: string[] = [];
+
+    for (const user of userDirs) {
+      if (user === 'Shared' || user === 'Guest' || user.startsWith('.')) continue;
+      try {
+        const { stdout } = await exec(`id -u "${user}" 2>/dev/null || true`);
+        const uid = stdout.trim();
+        if (uid && /^\d+$/.test(uid)) {
+          userUids.push(uid);
+        }
+      } catch { /* ignore */ }
+    }
+
+    for (const label of uniqueLabels) {
+      const safeName = validateServiceName(label);
+
+      // Try to bootout for all users
+      for (const uid of userUids) {
+        await exec(`launchctl bootout gui/${uid}/${safeName} 2>/dev/null || true`);
+        await exec(`launchctl bootout user/${uid}/${safeName} 2>/dev/null || true`);
+      }
+
+      // Also try system-level
+      await exec(`launchctl bootout system/${safeName} 2>/dev/null || true`);
+      await exec(`launchctl remove ${safeName} 2>/dev/null || true`);
+    }
   },
 
   async disableService(name: string): Promise<void> {
-    await this.stopService(name);
-    // Remove plist to prevent reload
-    const plistPaths = [
-      path.join(os.homedir(), 'Library', 'LaunchAgents', `${name}.plist`),
-      `/Library/LaunchAgents/${name}.plist`,
-      `/Library/LaunchDaemons/${name}.plist`,
+    const { rm, readdir } = await import('node:fs/promises');
+
+    // Collect all LaunchAgent directories (system + all users)
+    const launchAgentDirs = [
+      '/Library/LaunchAgents',
+      '/Library/LaunchDaemons',
     ];
-    for (const p of plistPaths) {
-      if (await pathExists(p)) {
-        const { rm } = await import('node:fs/promises');
-        await rm(p, { force: true }).catch(() => {});
+
+    // Add all user LaunchAgent directories
+    const userDirs = await readdir('/Users').catch(() => []);
+    for (const user of userDirs) {
+      if (user === 'Shared' || user === 'Guest' || user.startsWith('.')) continue;
+      launchAgentDirs.push(`/Users/${user}/Library/LaunchAgents`);
+    }
+
+    // Disable all known service labels
+    const labelsToDisable = [name, ...GATEWAY_SERVICE_LABELS];
+    const uniqueLabels = [...new Set(labelsToDisable)];
+
+    // First, stop all services
+    await this.stopService(name);
+
+    // Remove plist files for all known labels in all directories
+    for (const dir of launchAgentDirs) {
+      for (const label of uniqueLabels) {
+        const plistPath = path.join(dir, `${label}.plist`);
+        if (await pathExists(plistPath)) {
+          // Unload first
+          await exec(`launchctl unload "${plistPath}" 2>/dev/null || true`);
+          await rm(plistPath, { force: true }).catch(() => {});
+        }
+      }
+    }
+
+    // Scan for any plist files containing openclaw/claw/molt patterns
+    for (const dir of launchAgentDirs) {
+      try {
+        const files = await readdir(dir).catch(() => []);
+        for (const file of files) {
+          if (file.match(/\b(openclaw|claw|molt)\b/i) && file.endsWith('.plist')) {
+            const plistPath = path.join(dir, file);
+            const baseName = file.replace('.plist', '');
+
+            // Unload the plist
+            await exec(`launchctl unload "${plistPath}" 2>/dev/null || true`);
+
+            // Bootout for all users
+            for (const user of userDirs) {
+              if (user === 'Shared' || user === 'Guest' || user.startsWith('.')) continue;
+              try {
+                const { stdout } = await exec(`id -u "${user}" 2>/dev/null || true`);
+                const uid = stdout.trim();
+                if (uid && /^\d+$/.test(uid)) {
+                  await exec(`launchctl bootout gui/${uid}/${baseName} 2>/dev/null || true`);
+                  await exec(`launchctl bootout user/${uid}/${baseName} 2>/dev/null || true`);
+                }
+              } catch { /* ignore */ }
+            }
+
+            await exec(`launchctl remove "${baseName}" 2>/dev/null || true`);
+            await rm(plistPath, { force: true }).catch(() => {});
+          }
+        }
+      } catch {
+        // Directory might not exist or not accessible
       }
     }
   },

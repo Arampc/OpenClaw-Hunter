@@ -367,29 +367,33 @@ function Test-Administrator {
     return $isAdmin
 }
 
-# Kill OpenClaw processes
+# Kill processes (all variants: openclaw, moltbot, clawdbot, clawbot)
 function Stop-OpenClawProcesses {
-    Log-Action "Checking for OpenClaw processes..."
-    
-    $processes = Get-Process -Name "*openclaw*" -ErrorAction SilentlyContinue
-    
-    # Also check by command line
-    $wmiProcesses = Get-CimInstance Win32_Process | 
-        Where-Object { $_.CommandLine -like "*openclaw*" -or $_.ExecutablePath -like "*openclaw*" }
-    
+    Log-Action "Checking for processes (all variants)..."
+
+    $variants = @("openclaw", "moltbot", "clawdbot", "clawbot")
     $allPids = @()
-    if ($processes) { $allPids += $processes.Id }
-    if ($wmiProcesses) { $allPids += $wmiProcesses.ProcessId }
+
+    foreach ($variant in $variants) {
+        $processes = Get-Process -Name "*$variant*" -ErrorAction SilentlyContinue
+        if ($processes) { $allPids += $processes.Id }
+
+        # Also check by command line
+        $wmiProcesses = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+            Where-Object { $_.CommandLine -like "*$variant*" -or $_.ExecutablePath -like "*$variant*" }
+        if ($wmiProcesses) { $allPids += $wmiProcesses.ProcessId }
+    }
+
     $allPids = $allPids | Select-Object -Unique
-    
+
     if ($allPids.Count -gt 0) {
         $script:OpenClawDetected = $true
-        
+
         if ($DryRun) {
             Log-Action "[DRY RUN] Would kill processes: $($allPids -join ', ')"
             return
         }
-        
+
         foreach ($pid in $allPids) {
             try {
                 Stop-Process -Id $pid -Force -ErrorAction Stop
@@ -399,23 +403,32 @@ function Stop-OpenClawProcesses {
             }
         }
     } else {
-        Write-VerboseLog "No OpenClaw processes found"
+        Write-VerboseLog "No matching processes found"
     }
 }
 
-# Stop and remove Windows services
+# Stop and remove Windows services (all variants)
 function Remove-OpenClawServices {
-    Log-Action "Checking for Windows services..."
-    
+    Log-Action "Checking for Windows services (all variants)..."
+
+    $variants = @("openclaw", "moltbot", "clawdbot", "clawbot")
     $serviceNames = @(
-        "openclaw",
-        "OpenClawGateway",
-        "bot.molt.gateway"
+        "openclaw", "OpenClawGateway",
+        "moltbot", "MoltBotGateway",
+        "clawdbot", "ClawdBotGateway",
+        "clawbot", "ClawBotGateway",
+        "bot.molt.gateway", "ai.openclaw.gateway"
     )
-    
-    # Find by name patterns
-    $services = Get-Service -ErrorAction SilentlyContinue | 
-        Where-Object { $_.DisplayName -like "*openclaw*" -or $_.Name -like "*openclaw*" -or $serviceNames -contains $_.Name }
+
+    # Find by name patterns for all variants
+    $services = @()
+    foreach ($variant in $variants) {
+        $services += Get-Service -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -like "*$variant*" -or $_.Name -like "*$variant*" }
+    }
+    $services += Get-Service -ErrorAction SilentlyContinue |
+        Where-Object { $serviceNames -contains $_.Name }
+    $services = $services | Select-Object -Unique
     
     foreach ($service in $services) {
         $script:OpenClawDetected = $true

@@ -209,70 +209,101 @@ function Test-CliBinary {
         }
     }
     
-    # Check PATH
-    $cliInPath = Get-Command "openclaw" -ErrorAction SilentlyContinue
-    if ($cliInPath) {
-        $script:OpenClawFound = $true
-        Add-Detail "CLI binary found in PATH: $($cliInPath.Source)"
+    # Check PATH for all variants
+    $variants = @("openclaw", "moltbot", "clawdbot", "clawbot")
+    foreach ($variant in $variants) {
+        $cliInPath = Get-Command $variant -ErrorAction SilentlyContinue
+        if ($cliInPath) {
+            $script:OpenClawFound = $true
+            Add-Detail "CLI binary found in PATH: $($cliInPath.Source)"
+        }
     }
 }
 
-# Check for configuration directories
+# Check for configuration directories (all variants)
 function Test-ConfigDirectory {
     Write-VerboseLog "Checking for configuration directories..."
-    
-    $configPaths = @(
-        "$env:USERPROFILE\\.openclaw",
-        "$env:APPDATA\\OpenClaw",
-        "$env:LOCALAPPDATA\\OpenClaw"
-    )
-    
+
+    # All known variants
+    $variants = @("openclaw", "moltbot", "clawdbot", "clawbot")
+    $configPaths = @()
+
+    foreach ($variant in $variants) {
+        $configPaths += "$env:USERPROFILE\\.$variant"
+        $configPaths += "$env:APPDATA\\$variant"
+        $configPaths += "$env:LOCALAPPDATA\\$variant"
+    }
+
     foreach ($configPath in $configPaths) {
         if (Test-Path $configPath -PathType Container) {
             $script:OpenClawFound = $true
-            
-            $configFile = Join-Path $configPath "openclaw.json"
-            if (Test-Path $configFile) {
+
+            # Check for config files with various names
+            $configFiles = @("openclaw.json", "moltbot.json", "clawdbot.json", "clawbot.json", "config.json")
+            $hasConfig = $false
+            foreach ($cf in $configFiles) {
+                if (Test-Path (Join-Path $configPath $cf)) {
+                    $hasConfig = $true
+                    break
+                }
+            }
+
+            if ($hasConfig) {
                 Add-Detail "Config directory found at $configPath (with config file)"
             } else {
                 Add-Detail "Config directory found at $configPath"
             }
         }
     }
-    
+
     # Check other user profiles (requires admin)
     if (([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
         $userProfiles = Get-ChildItem "C:\\Users" -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin @("Public", "Default", "Default User", "All Users") }
         foreach ($profile in $userProfiles) {
-            $otherConfigPath = Join-Path $profile.FullName ".openclaw"
-            if ((Test-Path $otherConfigPath) -and ($otherConfigPath -ne "$env:USERPROFILE\\.openclaw")) {
-                $script:OpenClawFound = $true
-                Add-Detail "Config directory found for user $($profile.Name): $otherConfigPath"
+            foreach ($variant in $variants) {
+                $otherConfigPath = Join-Path $profile.FullName ".$variant"
+                if ((Test-Path $otherConfigPath) -and ($otherConfigPath -ne "$env:USERPROFILE\\.$variant")) {
+                    $script:OpenClawFound = $true
+                    Add-Detail "Config directory found for user $($profile.Name): $otherConfigPath"
+                }
             }
         }
     }
 }
 
-# Check for running processes
+# Check for running processes (all variants)
 function Test-Processes {
     Write-VerboseLog "Checking for running processes..."
-    
-    $processes = Get-Process -Name "*openclaw*" -ErrorAction SilentlyContinue
-    if ($processes) {
-        $script:OpenClawFound = $true
-        $processInfo = $processes | ForEach-Object { "$($_.Name) (PID: $($_.Id))" }
-        Add-Detail "OpenClaw processes running: $($processInfo -join ', ')"
+
+    # All known variants
+    $variants = @("openclaw", "moltbot", "clawdbot", "clawbot")
+    $foundPids = @()
+
+    foreach ($variant in $variants) {
+        $processes = Get-Process -Name "*$variant*" -ErrorAction SilentlyContinue
+        if ($processes) {
+            $script:OpenClawFound = $true
+            foreach ($proc in $processes) {
+                if ($proc.Id -notin $foundPids) {
+                    $foundPids += $proc.Id
+                    Add-Detail "Process running: $($proc.Name) (PID: $($proc.Id))"
+                }
+            }
+        }
     }
-    
-    # Also check by path/command line
-    $wmiProcesses = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | 
-        Where-Object { $_.CommandLine -like "*openclaw*" -or $_.ExecutablePath -like "*openclaw*" }
-    
-    if ($wmiProcesses) {
-        foreach ($proc in $wmiProcesses) {
-            if (-not ($processes | Where-Object { $_.Id -eq $proc.ProcessId })) {
-                $script:OpenClawFound = $true
-                Add-Detail "OpenClaw-related process: $($proc.Name) (PID: $($proc.ProcessId))"
+
+    # Also check by path/command line for all variants
+    foreach ($variant in $variants) {
+        $wmiProcesses = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+            Where-Object { $_.CommandLine -like "*$variant*" -or $_.ExecutablePath -like "*$variant*" }
+
+        if ($wmiProcesses) {
+            foreach ($proc in $wmiProcesses) {
+                if ($proc.ProcessId -notin $foundPids) {
+                    $script:OpenClawFound = $true
+                    $foundPids += $proc.ProcessId
+                    Add-Detail "Related process: $($proc.Name) (PID: $($proc.ProcessId))"
+                }
             }
         }
     }

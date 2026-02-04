@@ -27,6 +27,8 @@ import {
   removeCliBinary,
   removeAppBundle,
   removeStateDir,
+  removeConfigDir,
+  removeNpmPackages,
 } from './file-remover.js';
 import { cleanDockerArtifacts } from './docker-cleaner.js';
 
@@ -100,16 +102,28 @@ export async function enforce(
     if (appAction) actions.push(appAction);
   }
 
-  // 5. Remove config/state directory
+  // 5. Remove config/state directories
   if (options.removeConfig || options.all) {
-    logger.info('Enforcement step 3c/4: Removing config directory...');
-    const configAction = await removeStateDir(detection.stateDir, dryRun);
-    if (configAction) actions.push(configAction);
+    logger.info('Enforcement step 3c/5: Removing state directory...');
+    const stateDirAction = await removeStateDir(detection.stateDir, dryRun);
+    if (stateDirAction) actions.push(stateDirAction);
+
+    // Also remove the config directory if different from state directory
+    logger.info('Enforcement step 3d/5: Removing config directory...');
+    const configDirAction = await removeConfigDir(detection.config, dryRun);
+    if (configDirAction) actions.push(configDirAction);
   }
 
-  // 6. Clean up Docker artifacts (always attempted with --all)
+  // 6. Remove npm packages (global installs)
+  if (options.removeCli || options.all) {
+    logger.info('Enforcement step 3e/5: Removing npm packages...');
+    const npmActions = await removeNpmPackages(dryRun);
+    actions.push(...npmActions);
+  }
+
+  // 7. Clean up Docker artifacts (always attempted with --all)
   if (options.all) {
-    logger.info('Enforcement step 4/4: Cleaning Docker artifacts...');
+    logger.info('Enforcement step 4/5: Cleaning Docker artifacts...');
     const dockerActions = await cleanDockerArtifacts(detection.docker, dryRun);
     actions.push(...dockerActions);
   }

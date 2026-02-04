@@ -109,6 +109,7 @@ export async function stopAndDisableService(
 
 /**
  * Stop the detected OpenClaw service.
+ * Always attempts to disable all known service patterns regardless of detection.
  */
 export async function stopDetectedService(
   platform: Platform,
@@ -117,16 +118,16 @@ export async function stopDetectedService(
 ): Promise<EnforcementAction[]> {
   const actions: EnforcementAction[] = [];
 
-  if (!service.found || !service.name) {
-    logger.info('No OpenClaw service detected');
-    return actions;
-  }
+  // Get the service name to use (detected or default)
+  const serviceName = service.name || platform.getServiceName();
 
-  logger.info(`Stopping OpenClaw service: ${service.name}...`);
+  logger.info(`Stopping OpenClaw services (detected: ${service.found})...`);
 
+  // Always attempt to stop/disable services - the platform's disableService
+  // method will scan for all known service patterns
   const serviceActions = await stopAndDisableService(
     platform,
-    service.name,
+    serviceName,
     dryRun
   );
   actions.push(...serviceActions);

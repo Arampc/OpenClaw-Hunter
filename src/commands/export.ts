@@ -459,26 +459,30 @@ $ErrorActionPreference = "SilentlyContinue"
 $OpenClawFound = $false
 $Details = @()
 ${webhookSection}
+# All known variants: openclaw, moltbot, clawdbot, clawbot
+$Variants = @("openclaw", "moltbot", "clawdbot", "clawbot")
+
 # Check common installation paths
-$CliPaths = @(
-    "$env:LOCALAPPDATA\\Programs\\openclaw\\openclaw.exe",
-    "$env:ProgramFiles\\OpenClaw\\openclaw.exe",
-    "$env:ProgramFiles(x86)\\OpenClaw\\openclaw.exe"
-)
+$CliPaths = @()
+foreach ($variant in $Variants) {
+    $CliPaths += "$env:LOCALAPPDATA\\Programs\\$variant\\$variant.exe"
+    $CliPaths += "$env:ProgramFiles\\$variant\\$variant.exe"
+    $CliPaths += "$env:ProgramFiles(x86)\\$variant\\$variant.exe"
+}
 
 foreach ($path in $CliPaths) {
     if (Test-Path $path) {
         $OpenClawFound = $true
         $Details += "CLI found at $path"
-        break
     }
 }
 
-# Check config directory
-$ConfigPaths = @(
-    "$env:USERPROFILE\\.openclaw",
-    "$env:APPDATA\\OpenClaw"
-)
+# Check config directories (all variants)
+$ConfigPaths = @()
+foreach ($variant in $Variants) {
+    $ConfigPaths += "$env:USERPROFILE\\.$variant"
+    $ConfigPaths += "$env:APPDATA\\$variant"
+}
 
 foreach ($path in $ConfigPaths) {
     if (Test-Path $path) {
@@ -487,11 +491,13 @@ foreach ($path in $ConfigPaths) {
     }
 }
 
-# Check running processes
-$processes = Get-Process -Name "*openclaw*" -ErrorAction SilentlyContinue
-if ($processes) {
-    $OpenClawFound = $true
-    $Details += "Process running: $($processes.Name -join ', ')"
+# Check running processes (all variants)
+foreach ($variant in $Variants) {
+    $processes = Get-Process -Name "*$variant*" -ErrorAction SilentlyContinue
+    if ($processes) {
+        $OpenClawFound = $true
+        $Details += "Process running: $($processes.Name -join ', ')"
+    }
 }
 
 # Check gateway port
@@ -501,11 +507,13 @@ if ($portCheck.TcpTestSucceeded) {
     $Details += "Gateway port 18789 listening"
 }
 
-# Check Windows service
-$service = Get-Service -Name "*openclaw*" -ErrorAction SilentlyContinue
-if ($service) {
-    $OpenClawFound = $true
-    $Details += "Service found: $($service.Name) ($($service.Status))"
+# Check Windows services (all variants)
+foreach ($variant in $Variants) {
+    $service = Get-Service -Name "*$variant*" -ErrorAction SilentlyContinue
+    if ($service) {
+        $OpenClawFound = $true
+        $Details += "Service found: $($service.Name) ($($service.Status))"
+    }
 }
 
 $DetailsString = $Details -join "; "
@@ -998,6 +1006,66 @@ if command -v docker &>/dev/null; then
     log_action "Cleaned Docker artifacts"
 fi
 
+# Remove npm global packages (all variants)
+log_action "Removing npm global packages..."
+NPM_REMOVED=0
+NPM_FAILED=0
+
+# Get npm global directory
+if command -v npm &>/dev/null; then
+    NPM_ROOT=$(npm root -g 2>/dev/null || echo "")
+    if [[ -n "$NPM_ROOT" && -d "$NPM_ROOT" ]]; then
+        for pkg_name in openclaw clawbot clawdbot moltbot; do
+            pkg_path="$NPM_ROOT/$pkg_name"
+            if [[ -d "$pkg_path" ]]; then
+                rm -rf "$pkg_path" 2>/dev/null
+                if [[ -d "$pkg_path" ]]; then
+                    log_action "  FAILED to remove npm package: $pkg_path"
+                    NPM_FAILED=$((NPM_FAILED + 1))
+                else
+                    log_action "  Removed npm package: $pkg_path"
+                    NPM_REMOVED=$((NPM_REMOVED + 1))
+                fi
+            fi
+        done
+    fi
+fi
+
+# Also check nvm directories for all users
+for user_home in $(get_all_user_homes); do
+    nvm_dir="$user_home/.nvm/versions/node"
+    if [[ -d "$nvm_dir" ]]; then
+        for node_version in "$nvm_dir"/*; do
+            if [[ -d "$node_version/lib/node_modules" ]]; then
+                for pkg_name in openclaw clawbot clawdbot moltbot; do
+                    pkg_path="$node_version/lib/node_modules/$pkg_name"
+                    if [[ -d "$pkg_path" ]]; then
+                        rm -rf "$pkg_path" 2>/dev/null
+                        # Also remove the symlinked binary
+                        bin_path="$node_version/bin/$pkg_name"
+                        rm -f "$bin_path" 2>/dev/null
+                        if [[ -d "$pkg_path" ]]; then
+                            log_action "  FAILED to remove npm package: $pkg_path"
+                            NPM_FAILED=$((NPM_FAILED + 1))
+                        else
+                            log_action "  Removed npm package: $pkg_path"
+                            NPM_REMOVED=$((NPM_REMOVED + 1))
+                        fi
+                    fi
+                done
+            fi
+        done
+    fi
+done
+
+if [[ $NPM_FAILED -gt 0 ]]; then
+    log_action "npm removal: $NPM_REMOVED removed, $NPM_FAILED failed"
+elif [[ $NPM_REMOVED -gt 0 ]]; then
+    log_action "npm removal completed ($NPM_REMOVED packages removed)"
+else
+    log_action "npm removal completed (no npm packages found)"
+fi
+
 # FINAL CLEANUP PASS - catch any respawned processes and recreated files
 log_action "Running final cleanup pass..."
 sleep 2
@@ -1120,31 +1188,39 @@ function Send-Webhook {
 $ErrorActionPreference = "SilentlyContinue"
 $PurgeResults = @()
 ${webhookSection}
+# All known variants: openclaw, moltbot, clawdbot, clawbot
+$Variants = @("openclaw", "moltbot", "clawdbot", "clawbot")
+
 function Log-Action {
     param([string]$Message)
     Write-Host "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] $Message"
     $script:PurgeResults += $Message
 }
 
-# Kill running processes
-Log-Action "Killing OpenClaw processes..."
-Get-Process -Name "*openclaw*" | Stop-Process -Force -ErrorAction SilentlyContinue
+# Kill running processes (all variants)
+Log-Action "Killing processes (all variants)..."
+foreach ($variant in $Variants) {
+    Get-Process -Name "*$variant*" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+}
 Log-Action "Processes terminated"
 
-# Stop and remove Windows service
-$service = Get-Service -Name "*openclaw*" -ErrorAction SilentlyContinue
-if ($service) {
-    Stop-Service -Name $service.Name -Force -ErrorAction SilentlyContinue
-    sc.exe delete $service.Name 2>$null
-    Log-Action "Stopped and removed service: $($service.Name)"
+# Stop and remove Windows services (all variants)
+foreach ($variant in $Variants) {
+    $services = Get-Service -Name "*$variant*" -ErrorAction SilentlyContinue
+    foreach ($service in $services) {
+        Stop-Service -Name $service.Name -Force -ErrorAction SilentlyContinue
+        sc.exe delete $service.Name 2>$null
+        Log-Action "Stopped and removed service: $($service.Name)"
+    }
 }
 
-# Remove CLI binaries
-$CliPaths = @(
-    "$env:LOCALAPPDATA\\Programs\\openclaw",
-    "$env:ProgramFiles\\OpenClaw",
-    "$env:ProgramFiles(x86)\\OpenClaw"
-)
+# Remove CLI binaries (all variants)
+$CliPaths = @()
+foreach ($variant in $Variants) {
+    $CliPaths += "$env:LOCALAPPDATA\\Programs\\$variant"
+    $CliPaths += "$env:ProgramFiles\\$variant"
+    $CliPaths += "$env:ProgramFiles(x86)\\$variant"
+}
 
 foreach ($path in $CliPaths) {
     if (Test-Path $path) {
@@ -1153,11 +1229,12 @@ foreach ($path in $CliPaths) {
     }
 }
 
-# Remove config directories
-$ConfigPaths = @(
-    "$env:USERPROFILE\\.openclaw",
-    "$env:APPDATA\\OpenClaw"
-)
+# Remove config directories (all variants)
+$ConfigPaths = @()
+foreach ($variant in $Variants) {
+    $ConfigPaths += "$env:USERPROFILE\\.$variant"
+    $ConfigPaths += "$env:APPDATA\\$variant"
+}
 
 foreach ($path in $ConfigPaths) {
     if (Test-Path $path) {
@@ -1166,14 +1243,70 @@ foreach ($path in $ConfigPaths) {
     }
 }
 
-# Remove scheduled tasks
-Get-ScheduledTask -TaskName "*openclaw*" | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
+# Remove npm global packages (all variants)
+Log-Action "Removing npm global packages..."
+if (Get-Command npm -ErrorAction SilentlyContinue) {
+    $npmRoot = (npm root -g 2>$null)
+    if ($npmRoot -and (Test-Path $npmRoot)) {
+        foreach ($variant in $Variants) {
+            $pkgPath = Join-Path $npmRoot $variant
+            if (Test-Path $pkgPath) {
+                Remove-Item -Path $pkgPath -Recurse -Force -ErrorAction SilentlyContinue
+                Log-Action "Removed npm package: $pkgPath"
+            }
+        }
+    }
+}
+
+# Also check nvm directories for all users (Windows nvm-windows)
+$userProfiles = Get-ChildItem "C:\\Users" -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin @("Public", "Default", "Default User", "All Users") }
+foreach ($profile in $userProfiles) {
+    $nvmDir = Join-Path $profile.FullName ".nvm"
+    if (Test-Path $nvmDir) {
+        Get-ChildItem $nvmDir -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+            $nodeModules = Join-Path $_.FullName "node_modules"
+            if (Test-Path $nodeModules) {
+                foreach ($variant in $Variants) {
+                    $pkgPath = Join-Path $nodeModules $variant
+                    if (Test-Path $pkgPath) {
+                        Remove-Item -Path $pkgPath -Recurse -Force -ErrorAction SilentlyContinue
+                        Log-Action "Removed npm package: $pkgPath"
+                    }
+                }
+            }
+        }
+    }
+    # Also check AppData for nvm-windows
+    $nvmWinDir = Join-Path $profile.FullName "AppData\\Roaming\\nvm"
+    if (Test-Path $nvmWinDir) {
+        Get-ChildItem $nvmWinDir -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "^v\\d" } | ForEach-Object {
+            $nodeModules = Join-Path $_.FullName "node_modules"
+            if (Test-Path $nodeModules) {
+                foreach ($variant in $Variants) {
+                    $pkgPath = Join-Path $nodeModules $variant
+                    if (Test-Path $pkgPath) {
+                        Remove-Item -Path $pkgPath -Recurse -Force -ErrorAction SilentlyContinue
+                        Log-Action "Removed npm package: $pkgPath"
+                    }
+                }
+            }
+        }
+    }
+}
+Log-Action "npm package removal completed"
+
+# Remove scheduled tasks (all variants)
+foreach ($variant in $Variants) {
+    Get-ScheduledTask -TaskName "*$variant*" -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
+}
 Log-Action "Removed scheduled tasks"
 
-# Clean Docker (if installed)
+# Clean Docker (if installed) - all variants
 if (Get-Command docker -ErrorAction SilentlyContinue) {
-    docker ps -a --filter "name=openclaw" --format "{{.ID}}" | ForEach-Object { docker rm -f $_ 2>$null }
-    docker images --filter "reference=*openclaw*" --format "{{.ID}}" | ForEach-Object { docker rmi -f $_ 2>$null }
+    foreach ($variant in $Variants) {
+        docker ps -a --filter "name=$variant" --format "{{.ID}}" 2>$null | ForEach-Object { docker rm -f $_ 2>$null }
+        docker images --filter "reference=*$variant*" --format "{{.ID}}" 2>$null | ForEach-Object { docker rmi -f $_ 2>$null }
+    }
     Log-Action "Cleaned Docker artifacts"
 }
 

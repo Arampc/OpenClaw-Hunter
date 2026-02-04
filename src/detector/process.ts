@@ -7,7 +7,18 @@ import type { Platform } from '../platform/index.js';
 import type { ProcessDetection } from '../types/detection.js';
 import { logger } from '../utils/logger.js';
 
-const OPENCLAW_PROCESS_NAMES = ['openclaw', 'moltbot', 'clawdbot', 'clawbot'];
+// Only include confirmed process names for OpenClaw and its rebrandings
+// (clawdbot -> moltbot -> openclaw)
+const OPENCLAW_PROCESS_NAMES = [
+  'openclaw',
+  'openclaw-gateway',  // confirmed: seen running
+  'moltbot',
+  'moltbot-gateway',
+  'clawdbot',
+  'clawdbot-gateway',
+  'clawbot',
+  'clawbot-gateway',
+];
 
 /**
  * Detect running OpenClaw processes.

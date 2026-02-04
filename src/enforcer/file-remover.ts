@@ -161,6 +161,95 @@ export async function removeConfigFile(
 }
 
 /**
+ * Remove the OpenClaw config directory (parent of config file).
+ * This is separate from state directory as they can be in different locations.
+ */
+export async function removeConfigDir(
+  config: ConfigDetection,
+  dryRun: boolean = false
+): Promise<EnforcementAction | null> {
+  if (!config.found || !config.path) {
+    logger.info('No OpenClaw config directory detected');
+    return null;
+  }
+
+  // Get the parent directory of the config file
+  const { dirname } = await import('node:path');
+  const configDir = dirname(config.path);
+
+  // Safety check: don't remove home directory or root
+  if (configDir === '/' || configDir === '' || configDir.match(/^(\/Users\/[^/]+|\/home\/[^/]+|\/root|\/var\/root|C:\\Users\\[^\\]+)$/i)) {
+    logger.warn(`Refusing to remove directory that appears to be a home directory: ${configDir}`);
+    return null;
+  }
+
+  logger.info(`Removing OpenClaw config directory: ${configDir}...`);
+  return removeDirectory(configDir, dryRun);
+}
+
+/**
+ * Remove npm-installed OpenClaw packages from all node_modules locations.
+ */
+export async function removeNpmPackages(
+  dryRun: boolean = false
+): Promise<EnforcementAction[]> {
+  const actions: EnforcementAction[] = [];
+  const packageNames = ['openclaw', 'moltbot', 'clawdbot', 'clawbot'];
+
+  // Find npm global directories
+  const { exec } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const execAsync = promisify(exec);
+  const { readdir } = await import('node:fs/promises');
+
+  // Check common npm global locations
+  const globalDirs: string[] = [];
+
+  // Get npm root
+  try {
+    const { stdout } = await execAsync('npm root -g 2>/dev/null || true');
+    const npmRoot = stdout.trim();
+    if (npmRoot && await pathExists(npmRoot)) {
+      globalDirs.push(npmRoot);
+    }
+  } catch { /* ignore */ }
+
+  // Also check nvm directories for all users
+  try {
+    const users = await readdir('/Users').catch(() => []);
+    for (const user of users) {
+      if (user === 'Shared' || user === 'Guest' || user.startsWith('.')) continue;
+      const nvmDir = `/Users/${user}/.nvm/versions/node`;
+      if (await pathExists(nvmDir)) {
+        const versions = await readdir(nvmDir).catch(() => []);
+        for (const version of versions) {
+          const nodeModules = `${nvmDir}/${version}/lib/node_modules`;
+          if (await pathExists(nodeModules)) {
+            globalDirs.push(nodeModules);
+          }
+        }
+      }
+    }
+  } catch { /* ignore */ }
+
+  // Remove packages from each directory
+  for (const globalDir of globalDirs) {
+    for (const pkg of packageNames) {
+      const pkgPath = `${globalDir}/${pkg}`;
+      if (await pathExists(pkgPath)) {
+        const action = await removeDirectory(pkgPath, dryRun);
+        if (action) {
+          action.target = `npm package: ${pkg} (${pkgPath})`;
+          actions.push(action);
+        }
+      }
+    }
+  }
+
+  return actions;
+}
+
+/**
  * Remove all OpenClaw file artifacts from detection results.
  */
 export async function removeAllFileArtifacts(
