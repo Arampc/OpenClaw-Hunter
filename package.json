@@ -1,6 +1,6 @@
 {
   "name": "nox-openclaw-hunter",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "OpenClaw Detection & Removal CLI by OpenClaw Hunter",
   "type": "module",
   "main": "dist/index.js",
