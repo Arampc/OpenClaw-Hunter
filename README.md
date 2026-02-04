@@ -181,7 +181,6 @@ OpenClaw Hunter can be deployed across your fleet via **MDM (Mobile Device Manag
 | **Intune** | Windows, macOS | detect, purge |
 | **JumpCloud** | Windows, macOS, Linux | detect, purge (enforce) |
 
-<details>
 <summary><strong>JumpCloud — add the script step-by-step</strong></summary>
 
 ![JumpCloud Commands](docs/jumpcloud.jpeg)
