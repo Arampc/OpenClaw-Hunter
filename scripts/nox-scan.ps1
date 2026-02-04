@@ -64,96 +64,138 @@ foreach ($variant in $Variants) {
 }
 
 # Check WSL2 installations
-function Get-Wsl2Homes {
-    $homes = @()
+# Check WSL2 installations
+function Get-WslDistros {
+    $distroList = @()
     try {
-        $distros = wsl --list --quiet 2>$null
-        if ($distros) {
-            # Clean up WSL output (may have encoding issues)
-            $distros = $distros -replace '\x00', '' -split '\r?\n' | Where-Object { $_ -and $_ -notmatch 'Windows Subsystem' }
-            foreach ($distro in $distros) {
-                $distro = $distro.Trim()
-                if (-not $distro) { continue }
-                
-                # Check both wsl.localhost and wsl$ paths
-                $wslPaths = @(
-                    "\\wsl.localhost\$distro\home",
-                    "\\wsl$\$distro\home"
-                )
-                
-                foreach ($wslHome in $wslPaths) {
-                    if (Test-Path $wslHome) {
-                        $users = Get-ChildItem -Path $wslHome -Directory -ErrorAction SilentlyContinue
-                        foreach ($user in $users) {
-                            $homes += $user.FullName
-                        }
-                        # Also check root home
-                        $rootHome = $wslHome -replace '\\home$', '\root'
-                        if (Test-Path $rootHome) {
-                            $homes += $rootHome
-                        }
-                        break  # One path format worked
-                    }
-                }
+        $output = wsl --list --quiet 2>$null
+        if ($output) {
+            # WSL output often has encoding issues (UTF-16 with BOM)
+            $cleaned = $output -replace '[\x00\xFE\xFF]', ''
+            $lines = $cleaned -split '[\r\n]+' | Where-Object { $_.Trim() -and $_ -notmatch 'Windows Subsystem' }
+            foreach ($line in $lines) {
+                $d = $line.Trim()
+                if ($d) { $distroList += $d }
             }
         }
     } catch {}
+    return $distroList
+}
+
+function Get-Wsl2UserHomes {
+    param([string]$Distro)
+    $homes = @()
+    
+    # Try both path formats
+    $basePaths = @(
+        "\\wsl.localhost\$Distro",
+        "\\wsl$\$Distro"
+    )
+    
+    foreach ($base in $basePaths) {
+        $homePath = "$base\home"
+        if (Test-Path $homePath) {
+            # Enumerate all user directories in /home
+            Get-ChildItem -Path $homePath -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+                $homes += $_.FullName
+            }
+            # Also check /root
+            $rootPath = "$base\root"
+            if (Test-Path $rootPath) {
+                $homes += $rootPath
+            }
+            break
+        }
+    }
     return $homes
 }
 
-$Wsl2Homes = Get-Wsl2Homes
-if ($Wsl2Homes.Count -gt 0) {
-    # Check WSL2 config directories
-    foreach ($home in $Wsl2Homes) {
+# Scan all WSL2 distros
+$WslDistros = Get-WslDistros
+foreach ($distro in $WslDistros) {
+    $userHomes = Get-Wsl2UserHomes -Distro $distro
+    
+    foreach ($home in $userHomes) {
+        # Check config directories (.openclaw, .clawdbot, etc.)
         foreach ($variant in $Variants) {
-            $wslConfigPath = Join-Path $home ".$variant"
-            if (Test-Path $wslConfigPath) {
+            $configDir = Join-Path $home ".$variant"
+            if (Test-Path $configDir) {
                 $OpenClawFound = $true
-                $Details += "WSL2 config directory found at $wslConfigPath"
+                $Details += "WSL2 [$distro] config dir: $configDir"
             }
         }
-    }
-    
-    # Check WSL2 CLI binaries
-    foreach ($home in $Wsl2Homes) {
+        
+        # Check CLI binaries
         foreach ($variant in $Variants) {
-            $localBin = Join-Path $home ".local\bin\$variant"
-            $homeBin = Join-Path $home "bin\$variant"
-            if (Test-Path $localBin) {
-                $OpenClawFound = $true
-                $Details += "WSL2 CLI binary found at $localBin"
-            }
-            if (Test-Path $homeBin) {
-                $OpenClawFound = $true
-                $Details += "WSL2 CLI binary found at $homeBin"
+            $binPaths = @(
+                (Join-Path $home ".local\bin\$variant"),
+                (Join-Path $home "bin\$variant")
+            )
+            foreach ($binPath in $binPaths) {
+                if (Test-Path $binPath) {
+                    $OpenClawFound = $true
+                    $Details += "WSL2 [$distro] binary: $binPath"
+                }
             }
         }
-    }
-    
-    # Check WSL2 system-wide binaries
-    try {
-        $distros = wsl --list --quiet 2>$null
-        if ($distros) {
-            $distros = $distros -replace '\x00', '' -split '\r?\n' | Where-Object { $_ -and $_ -notmatch 'Windows Subsystem' }
-            foreach ($distro in $distros) {
-                $distro = $distro.Trim()
-                if (-not $distro) { continue }
+        
+        # Check nvm node_modules
+        $nvmDir = Join-Path $home ".nvm\versions\node"
+        if (Test-Path $nvmDir) {
+            Get-ChildItem -Path $nvmDir -Directory -ErrorAction SilentlyContinue | ForEach-Object {
                 foreach ($variant in $Variants) {
-                    $sysPaths = @(
-                        "\\wsl.localhost\$distro\usr\local\bin\$variant",
-                        "\\wsl.localhost\$distro\usr\bin\$variant",
-                        "\\wsl.localhost\$distro\opt\$variant\$variant"
-                    )
-                    foreach ($sysPath in $sysPaths) {
-                        if (Test-Path $sysPath) {
-                            $OpenClawFound = $true
-                            $Details += "WSL2 system binary found at $sysPath"
-                        }
+                    $npmPkg = Join-Path $_.FullName "lib\node_modules\$variant"
+                    if (Test-Path $npmPkg) {
+                        $OpenClawFound = $true
+                        $Details += "WSL2 [$distro] npm (nvm): $npmPkg"
                     }
                 }
             }
         }
-    } catch {}
+        
+        # Check all npm/yarn/pnpm package locations
+        foreach ($variant in $Variants) {
+            $npmPaths = @(
+                (Join-Path $home ".local\lib\node_modules\$variant"),
+                (Join-Path $home ".npm-global\lib\node_modules\$variant"),
+                (Join-Path $home ".npm-packages\lib\node_modules\$variant"),
+                (Join-Path $home ".npm\node_modules\$variant"),
+                (Join-Path $home "npm\lib\node_modules\$variant"),
+                (Join-Path $home ".node_modules\$variant"),
+                (Join-Path $home "node_modules\$variant"),
+                (Join-Path $home ".yarn\global\node_modules\$variant"),
+                (Join-Path $home ".config\yarn\global\node_modules\$variant"),
+                (Join-Path $home ".pnpm-global\node_modules\$variant")
+            )
+            
+            foreach ($npmPath in $npmPaths) {
+                if (Test-Path $npmPath) {
+                    $OpenClawFound = $true
+                    $Details += "WSL2 [$distro] package: $npmPath"
+                }
+            }
+        }
+    }
+    
+    # Check system-wide paths for this distro
+    $sysBase = "\\wsl.localhost\$distro"
+    if (-not (Test-Path $sysBase)) { $sysBase = "\\wsl$\$distro" }
+    
+    foreach ($variant in $Variants) {
+        $sysPaths = @(
+            "$sysBase\usr\local\bin\$variant",
+            "$sysBase\usr\bin\$variant",
+            "$sysBase\opt\$variant\$variant",
+            "$sysBase\usr\local\lib\node_modules\$variant",
+            "$sysBase\usr\lib\node_modules\$variant"
+        )
+        foreach ($sysPath in $sysPaths) {
+            if (Test-Path $sysPath) {
+                $OpenClawFound = $true
+                $Details += "WSL2 [$distro] system: $sysPath"
+            }
+        }
+    }
 }
 
 $DetailsString = $Details -join "; "

@@ -122,7 +122,7 @@ export const windows: Platform = {
   },
 
   /**
-   * Get WSL2 CLI binary locations.
+   * Get WSL2 CLI binary locations including npm packages.
    */
   async getWsl2CliLocations(): Promise<string[]> {
     const locations: string[] = [];
@@ -136,6 +136,28 @@ export const windows: Platform = {
           path.join(home, '.local', 'bin', name),
           path.join(home, 'bin', name),
         );
+        
+        // npm/yarn/pnpm package locations in user home
+        locations.push(
+          path.join(home, '.local', 'lib', 'node_modules', name),
+          path.join(home, '.npm-global', 'lib', 'node_modules', name),
+          path.join(home, '.npm-packages', 'lib', 'node_modules', name),
+          path.join(home, '.npm', 'node_modules', name),
+          path.join(home, 'npm', 'lib', 'node_modules', name),
+          path.join(home, '.node_modules', name),
+          path.join(home, 'node_modules', name),
+          path.join(home, '.yarn', 'global', 'node_modules', name),
+          path.join(home, '.config', 'yarn', 'global', 'node_modules', name),
+          path.join(home, '.pnpm-global', 'node_modules', name),
+        );
+      }
+      
+      // Also check nvm directories - need to scan for node versions
+      const nvmDir = path.join(home, '.nvm', 'versions', 'node');
+      for (const name of binaryNames) {
+        // We can't enumerate here, but we'll add common version patterns
+        // The actual scanning happens in the detection functions
+        locations.push(path.join(nvmDir, '*', 'lib', 'node_modules', name));
       }
     }
     
@@ -147,6 +169,9 @@ export const windows: Platform = {
           `\\\\wsl.localhost\\${distro}\\usr\\local\\bin\\${name}`,
           `\\\\wsl.localhost\\${distro}\\usr\\bin\\${name}`,
           `\\\\wsl.localhost\\${distro}\\opt\\${name}\\${name}`,
+          // System-wide npm packages
+          `\\\\wsl.localhost\\${distro}\\usr\\local\\lib\\node_modules\\${name}`,
+          `\\\\wsl.localhost\\${distro}\\usr\\lib\\node_modules\\${name}`,
         );
       }
     }
