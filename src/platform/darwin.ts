@@ -16,11 +16,24 @@ export const darwin: Platform = {
   name: 'darwin' as PlatformName,
 
   getCliLocations(): string[] {
-    return ['/usr/local/bin/openclaw', '/opt/homebrew/bin/openclaw'];
+    const binDirs = ['/usr/local/bin', '/opt/homebrew/bin', '/usr/bin'];
+    const binaryNames = ['openclaw', 'moltbot', 'clawdbot', 'clawbot'];
+    const locations: string[] = [];
+    for (const dir of binDirs) {
+      for (const name of binaryNames) {
+        locations.push(`${dir}/${name}`);
+      }
+    }
+    return locations;
   },
 
   getAppLocations(): string[] {
-    return ['/Applications/OpenClaw.app'];
+    return [
+      '/Applications/OpenClaw.app',
+      '/Applications/MoltBot.app',
+      '/Applications/ClawBot.app',
+      '/Applications/Clawdbot.app',
+    ];
   },
 
   getStateDirPath(user: string): string {

@@ -220,13 +220,17 @@ quarantine_file() {
 #   sudo ./enforce-openclaw.sh --verbose
 # ==============================================================================
 
-set -uo pipefail
+set -o pipefail
 
 # Configuration
 GATEWAY_PORT=${gatewayPort}
 ENFORCEMENT_ACTIONS=()
 FAILED_ACTIONS=()
 OPENCLAW_DETECTED=false
+
+# Set defaults for environment variables that may be unset when running as root
+HOME="\${HOME:-/root}"
+USER="\${USER:-root}"
 ${verboseLog}
 ${dryRunCheck}
 ${webhookSection}

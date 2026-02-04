@@ -17,7 +17,15 @@ export const linux: Platform = {
   name: 'linux' as PlatformName,
 
   getCliLocations(): string[] {
-    return ['/usr/local/bin/openclaw', '/usr/bin/openclaw'];
+    const binDirs = ['/usr/local/bin', '/usr/bin', '/opt/bin'];
+    const binaryNames = ['openclaw', 'moltbot', 'clawdbot', 'clawbot'];
+    const locations: string[] = [];
+    for (const dir of binDirs) {
+      for (const name of binaryNames) {
+        locations.push(`${dir}/${name}`);
+      }
+    }
+    return locations;
   },
 
   getAppLocations(): string[] {
