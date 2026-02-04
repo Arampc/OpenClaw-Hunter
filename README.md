@@ -245,6 +245,14 @@ For **purge**, use `nox-purge.sh` / `nox-purge.ps1`; set **Timeout** to **300** 
 
 Open the command → **Device Groups** or **Systems** tab → select the groups or systems → **Save**.
 
+
+**Step 5 — Run the command**
+
+- **Manual run:** Open the command → **Systems** tab → select one or more systems → **Run** (or use **Run** from the Commands list).  
+- **Scheduled:** If you set a **Schedule** in Step 2, the command runs automatically (e.g. daily).  
+- **Trigger:** If you set a **Trigger**, run it via the JumpCloud API using the trigger name.  
+- **View results:** Open the command → **Results** tab to see exit codes and output per system (e.g. `0` = clean, `1` = OpenClaw detected).
+
 </details>
 
 ---
