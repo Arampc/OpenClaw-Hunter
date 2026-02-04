@@ -245,6 +245,7 @@ For **purge**, use `nox-purge.sh` / `nox-purge.ps1`; set **Timeout** to **300** 
 
 Open the command → **Device Groups** or **Systems** tab → select the groups or systems → **Save**.
 
+---
 
 **Step 5 — Run the command**
 
