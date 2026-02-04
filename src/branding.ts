@@ -18,10 +18,6 @@ export const COMPANY = 'OpenClaw Hunter';
  * ASCII art banner for the CLI.
  */
 export const BANNER_ART = `
-${chalk.cyan('                                                       ')}
-${chalk.cyan('                                                       ')}
-${chalk.cyan('                                                       ')}
-${chalk.cyan('                                                       ')}
 ${chalk.cyan('     xnvccz                              cczccu        ')}
 ${chalk.cyan('   xxxccccz                              czCQJcc       ')}
 ${chalk.cyan('   xxvccccz                              ccczCLcc      ')}
@@ -35,7 +31,7 @@ ${chalk.cyan('           xxxxvcccccccccccccccccccccccccu             ')}
 ${chalk.cyan('         rxxxxvccccccccccccccccccccccX0Jzc             ')}
 ${chalk.cyan('        xxxxxuccccccccccccccccccccccccXLCccU           ')}
 ${chalk.cyan('  OOOOOzxxxxnccccccccccccccccccccccccccXLJczOO0OOOO    ')}
-${chalk.cyan('OOOOOOOUxxxxncccccccccccccccccccccccccccL0cYOOOOOOOOO  ')}
+${chalk.cyan('OOOOOOOUxxxxncccccccnox-securityccccccL0cYOOOOOOOOO  ')}
 ${chalk.cyan('OOOOm###xxxxxncccccccccccccccccccccccccccL0cc####*mOOOO')}
 ${chalk.cyan('OOO   mOOnxxxxnccuxxxucccccccccccccccccczLzczOOOm   OOO')}
 ${chalk.cyan('    OOOOCuxxxrnccnxxucvvccccccccccccccYQJcXOOOOOO      ')}
@@ -44,10 +40,6 @@ ${chalk.cyan('   OOO     nxxxxxxuvcuxxucccccccccccccccv      OOO     ')}
 ${chalk.cyan('          OOOQJuxxxxxnncccccccccccccYLOOOOO            ')}
 ${chalk.cyan('        QOOOOOOOOxxxxxxxxxxnnnnnvcJOOOOOOOOOQ          ')}
 ${chalk.cyan('        OOOO                             OOOO          ')}
-${chalk.cyan('                                                       ')}
-${chalk.cyan('                                                       ')}
-${chalk.cyan('                                                       ')}
-${chalk.cyan('                                                       ')}
 `;
 
 /**
