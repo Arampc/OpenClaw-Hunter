@@ -517,29 +517,46 @@ foreach ($variant in $Variants) {
 }
 
 # Check WSL2 installations
-# Check WSL2 installations
 function Get-WslDistros {
     $distroList = @()
-    try {
-        $output = wsl --list --quiet 2>$null
-        if ($output) {
-            # WSL output often has encoding issues (UTF-16 with BOM)
-            $cleaned = $output -replace '[\\x00\\xFE\\xFF]', ''
-            $lines = $cleaned -split '[\\r\\n]+' | Where-Object { $_.Trim() -and $_ -notmatch 'Windows Subsystem' }
-            foreach ($line in $lines) {
-                $d = $line.Trim()
-                if ($d) { $distroList += $d }
+    
+    # Method 1: Registry Lookup (Most Reliable)
+    $lxssRoot = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Lxss"
+    if (Test-Path $lxssRoot) {
+        Get-ChildItem -Path $lxssRoot -ErrorAction SilentlyContinue | ForEach-Object {
+            $distroName = (Get-ItemProperty -Path $_.PSPath -Name DistributionName -ErrorAction SilentlyContinue).DistributionName
+            if ($distroName) {
+                $distroList += $distroName
             }
         }
-    } catch {}
-    return $distroList
+    }
+
+    # Method 2: Fallback to wsl.exe CLI
+    if ($distroList.Count -eq 0) {
+        try {
+            $consoleEnc = [Console]::OutputEncoding
+            [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+            $output = wsl --list --quiet 2>$null
+            [Console]::OutputEncoding = $consoleEnc
+
+            if ($output) {
+                $cleaned = $output -replace '\\x00', ''
+                $lines = $cleaned -split '[\\r\\n]+' | Where-Object { $_.Trim() -and $_ -notmatch 'Windows Subsystem' }
+                foreach ($line in $lines) {
+                    $d = $line.Trim()
+                    if ($d) { $distroList += $d }
+                }
+            }
+        } catch {}
+    }
+    
+    return $distroList | Select-Object -Unique
 }
 
 function Get-Wsl2UserHomes {
     param([string]$Distro)
     $homes = @()
     
-    # Try both path formats
     $basePaths = @(
         "\\\\wsl.localhost\\$Distro",
         "\\\\wsl\$\\$Distro"
@@ -548,11 +565,9 @@ function Get-Wsl2UserHomes {
     foreach ($base in $basePaths) {
         $homePath = "$base\\home"
         if (Test-Path $homePath) {
-            # Enumerate all user directories in /home
             Get-ChildItem -Path $homePath -Directory -ErrorAction SilentlyContinue | ForEach-Object {
                 $homes += $_.FullName
             }
-            # Also check /root
             $rootPath = "$base\\root"
             if (Test-Path $rootPath) {
                 $homes += $rootPath
@@ -1448,18 +1463,38 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
 # Remove WSL2 installations
 function Get-WslDistros {
     $distroList = @()
-    try {
-        $output = wsl --list --quiet 2>$null
-        if ($output) {
-            $cleaned = $output -replace '[\\x00\\xFE\\xFF]', ''
-            $lines = $cleaned -split '[\\r\\n]+' | Where-Object { $_.Trim() -and $_ -notmatch 'Windows Subsystem' }
-            foreach ($line in $lines) {
-                $d = $line.Trim()
-                if ($d) { $distroList += $d }
+    
+    # Method 1: Registry Lookup (Most Reliable)
+    $lxssRoot = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Lxss"
+    if (Test-Path $lxssRoot) {
+        Get-ChildItem -Path $lxssRoot -ErrorAction SilentlyContinue | ForEach-Object {
+            $distroName = (Get-ItemProperty -Path $_.PSPath -Name DistributionName -ErrorAction SilentlyContinue).DistributionName
+            if ($distroName) {
+                $distroList += $distroName
             }
         }
-    } catch {}
-    return $distroList
+    }
+
+    # Method 2: Fallback to wsl.exe CLI
+    if ($distroList.Count -eq 0) {
+        try {
+            $consoleEnc = [Console]::OutputEncoding
+            [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+            $output = wsl --list --quiet 2>$null
+            [Console]::OutputEncoding = $consoleEnc
+
+            if ($output) {
+                $cleaned = $output -replace '\\x00', ''
+                $lines = $cleaned -split '[\\r\\n]+' | Where-Object { $_.Trim() -and $_ -notmatch 'Windows Subsystem' }
+                foreach ($line in $lines) {
+                    $d = $line.Trim()
+                    if ($d) { $distroList += $d }
+                }
+            }
+        } catch {}
+    }
+    
+    return $distroList | Select-Object -Unique
 }
 
 function Get-Wsl2UserHomes {
@@ -1501,9 +1536,14 @@ function Remove-Wsl2Item {
     
     # If failed, try via wsl command
     try {
-        # Convert Windows path to WSL path
-        $wslPath = $Path -replace '^\\\\\\\\wsl\\.localhost\\\\([^\\\\]+)\\\\', '/' -replace '\\\\', '/'
-        $distro = if ($Path -match '\\\\wsl\\.localhost\\\\([^\\\\]+)\\\\') { $matches[1] } else { $null }
+        # Convert Windows path to WSL path (Handle both localhost and wsl$ formats)
+        $wslPath = $Path -replace '^\\\\\\\\wsl\\.localhost\\\\[^\\\\]+\\\\', '/' -replace '^\\\\\\\\wsl\$\\\\[^\\\\]+\\\\', '/' -replace '\\\\', '/'
+        
+        # Extract distro name
+        $distro = if ($Path -match '\\\\wsl\\.localhost\\\\([^\\\\]+)\\\\') { $matches[1] } 
+                  elseif ($Path -match '\\\\wsl\$\\\\([^\\\\]+)\\\\') { $matches[1] } 
+                  else { $null }
+
         if ($distro) {
             wsl -d $distro rm -rf "$wslPath" 2>$null
             if (-not (Test-Path $Path)) {
@@ -1525,6 +1565,13 @@ if ($WslDistros.Count -gt 0) {
     Log-Action "Found WSL2 distros: $($WslDistros -join ', ')"
     
     foreach ($distro in $WslDistros) {
+        # KILL SWITCH: Stop Linux processes first
+        Log-Action "Killing WSL2 processes in [$distro]..."
+        foreach ($variant in $Variants) {
+            # Kill processes matching the variant name or node processes running it
+            wsl -d $distro bash -c "pkill -f $variant 2>/dev/null; pkill -f 'node.*$variant' 2>/dev/null"
+        }
+
         $userHomes = Get-Wsl2UserHomes -Distro $distro
         if ($userHomes.Count -gt 0) {
             Log-Action "Scanning WSL2 [$distro] users: $($userHomes.Count) found"
