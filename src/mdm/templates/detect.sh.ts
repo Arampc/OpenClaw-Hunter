@@ -139,12 +139,16 @@ log_verbose() { :; }  # No-op when not verbose
 #   ./detect-openclaw.sh --verbose
 # ==============================================================================
 
-set -euo pipefail
+set -eo pipefail
 
 # Configuration
 GATEWAY_PORT=${gatewayPort}
 OPENCLAW_FOUND=0
 DETECTION_DETAILS=()
+
+# Set defaults for environment variables that may be unset when running as root
+HOME="\${HOME:-/root}"
+USER="\${USER:-root}"
 ${verboseLog}
 ${webhookSection}
 
