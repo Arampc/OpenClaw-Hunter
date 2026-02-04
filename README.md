@@ -4,7 +4,7 @@
 
 **Hunt, purge, and isolate OpenClaw AI agents across your fleet.**
 
-*TL;DR — This tool works with all MDMs or locally on your endpoint: use **npm** for local install and **scripts** (generated or from the repo) for MDM deployment.*
+*TL;DR — This tool works with all MDMs or locally on your endpoint: use **npm** for local install and **scripts** for MDM deployment.*
 
 ---
 
@@ -33,8 +33,6 @@ Deploy via your MDM (Jamf, Intune, JumpCloud) using the script sources below. Up
 | **Scan (detect)** | Windows | [detect.ps1.ts](src/mdm/templates/detect.ps1.ts) |
 | **Purge** | macOS / Linux | [enforce.sh.ts](src/mdm/templates/enforce.sh.ts) |
 | **Purge** | Windows | [enforce.ps1.ts](src/mdm/templates/enforce.ps1.ts) |
-
-*Note: These are the template sources; the CLI emits the actual `.sh`/`.ps1` when you run `nox export`. You can copy from the built output or generate with `nox export --platform <jamf\|intune\|jumpcloud> --mode detect --output ./scripts`.*
 
 </details>
 
