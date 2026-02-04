@@ -282,13 +282,24 @@ async function makeImmutable(platform: Platform, filePath: string): Promise<void
  */
 async function blockDomainsInHosts(platform: Platform): Promise<void> {
   const domains = [
+    // OpenClaw domains
     'api.openclaw.ai',
     'gateway.openclaw.ai',
     'download.openclaw.ai',
     'update.openclaw.ai',
+    'openclaw.ai',
+    // MoltBot domains
     'molt.bot',
     'api.molt.bot',
     'gateway.molt.bot',
+    'moltbot.ai',
+    'api.moltbot.ai',
+    // ClawBot domains
+    'clawbot.ai',
+    'api.clawbot.ai',
+    'gateway.clawbot.ai',
+    'clawdbot.ai',
+    'api.clawdbot.ai',
   ];
 
   const marker = '# Nox OpenClaw Lockdown';

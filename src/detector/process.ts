@@ -7,7 +7,7 @@ import type { Platform } from '../platform/index.js';
 import type { ProcessDetection } from '../types/detection.js';
 import { logger } from '../utils/logger.js';
 
-const OPENCLAW_PROCESS_NAMES = ['openclaw', 'moltbot', 'clawdbot'];
+const OPENCLAW_PROCESS_NAMES = ['openclaw', 'moltbot', 'clawdbot', 'clawbot'];
 
 /**
  * Detect running OpenClaw processes.

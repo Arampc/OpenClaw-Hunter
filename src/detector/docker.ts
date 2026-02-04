@@ -7,7 +7,7 @@ import type { DockerDetection } from '../types/detection.js';
 import { exec } from '../utils/exec.js';
 import { logger } from '../utils/logger.js';
 
-const OPENCLAW_PATTERNS = ['openclaw', 'moltbot', 'clawdbot'];
+const OPENCLAW_PATTERNS = ['openclaw', 'moltbot', 'clawdbot', 'clawbot'];
 
 /**
  * Check if Docker is available on the system.

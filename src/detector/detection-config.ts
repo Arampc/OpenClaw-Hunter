@@ -25,6 +25,7 @@ export const defaultDetectionConfig: DetectionConfig = {
    */
   stateDirs: [
     { name: '.clawdbot', description: 'Clawdbot state directory' },
+    { name: '.clawbot', description: 'Clawbot state directory' },
     { name: '.moltbot', description: 'Moltbot state directory' },
     { name: '.openclaw', description: 'OpenClaw state directory' },
     // Add new variants here as they are discovered
@@ -36,10 +37,12 @@ export const defaultDetectionConfig: DetectionConfig = {
    */
   configFiles: [
     { dir: '.clawdbot', file: 'clawdbot.json', description: 'Clawdbot config' },
+    { dir: '.clawbot', file: 'clawbot.json', description: 'Clawbot config' },
     { dir: '.moltbot', file: 'moltbot.json', description: 'Moltbot config' },
     { dir: '.openclaw', file: 'openclaw.json', description: 'OpenClaw config' },
     // Support for alternative config locations
     { dir: '.clawdbot', file: 'config.json', description: 'Clawdbot alt config' },
+    { dir: '.clawbot', file: 'config.json', description: 'Clawbot alt config' },
     { dir: '.moltbot', file: 'config.json', description: 'Moltbot alt config' },
     { dir: '.openclaw', file: 'config.json', description: 'OpenClaw alt config' },
   ],

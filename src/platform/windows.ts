@@ -20,11 +20,19 @@ export const windows: Platform = {
 
   getCliLocations(): string[] {
     const localAppData = getLocalAppData();
-    return [
-      path.join(localAppData, 'Programs', 'openclaw', 'openclaw.exe'),
-      path.join(process.env.ProgramFiles ?? 'C:\\Program Files', 'openclaw', 'openclaw.exe'),
-      path.join(process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)', 'openclaw', 'openclaw.exe'),
-    ];
+    const programFiles = process.env.ProgramFiles ?? 'C:\\Program Files';
+    const programFilesX86 = process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)';
+    const binaryNames = ['openclaw', 'moltbot', 'clawdbot', 'clawbot'];
+    const locations: string[] = [];
+    
+    for (const name of binaryNames) {
+      locations.push(
+        path.join(localAppData, 'Programs', name, `${name}.exe`),
+        path.join(programFiles, name, `${name}.exe`),
+        path.join(programFilesX86, name, `${name}.exe`),
+      );
+    }
+    return locations;
   },
 
   getAppLocations(): string[] {
