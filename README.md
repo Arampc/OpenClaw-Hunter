@@ -4,6 +4,8 @@
 
 **Hunt, purge, and isolate OpenClaw AI agents across your fleet.**
 
+*TL;DR — This tool works with all MDMs or locally on your endpoint: use **npm** for local install and **scripts** (generated or from the repo) for MDM deployment.*
+
 ---
 
 ## Installation
@@ -19,6 +21,22 @@ git clone https://github.com/Arampc/OpenClaw-Hunter.git
 cd OpenClaw-Hunter
 npm install && npm run build && npm link
 ```
+
+<details>
+<summary><strong>Deploy via MDM (scripts)</strong></summary>
+
+Deploy via your MDM (Jamf, Intune, JumpCloud) using the script sources below. Upload the script to your MDM as a command/policy, then assign to device groups. See [MDM Deployment](#mdm-deployment) for platform-specific steps.
+
+| Script | Platform | Source |
+|--------|----------|--------|
+| **Scan (detect)** | macOS / Linux | [detect.sh.ts](src/mdm/templates/detect.sh.ts) |
+| **Scan (detect)** | Windows | [detect.ps1.ts](src/mdm/templates/detect.ps1.ts) |
+| **Purge** | macOS / Linux | [enforce.sh.ts](src/mdm/templates/enforce.sh.ts) |
+| **Purge** | Windows | [enforce.ps1.ts](src/mdm/templates/enforce.ps1.ts) |
+
+*Note: These are the template sources; the CLI emits the actual `.sh`/`.ps1` when you run `nox export`. You can copy from the built output or generate with `nox export --platform <jamf\|intune\|jumpcloud> --mode detect --output ./scripts`.*
+
+</details>
 
 > Requires Node.js 18+
 
@@ -181,61 +199,62 @@ OpenClaw Hunter can be deployed across your fleet via **MDM (Mobile Device Manag
 | **Intune** | Windows, macOS | detect, purge |
 | **JumpCloud** | Windows, macOS, Linux | detect, purge (enforce) |
 
-<summary><strong>JumpCloud — add the script step-by-step</strong></summary>
+**JumpCloud**
 
 ![JumpCloud Commands](docs/jumpcloud.jpeg)
 
-### 1. Generate the scripts
+<details>
+<summary><strong>Step-by-step: add the script to JumpCloud</strong></summary>
 
-From your machine (with OpenClaw Hunter installed):
+**Step 1 — Generate the scripts**
+
+On a machine with OpenClaw Hunter installed, run:
 
 ```bash
-# Detection (recommended first)
 nox export --platform jumpcloud --mode detect --output ./jumpcloud-scripts
+```
 
 This creates `nox-scan.sh` (macOS/Linux) and `nox-scan.ps1` (Windows) in `./jumpcloud-scripts`.
 
-Alternatively, you can simply copy the generated scripts directly from the code repository (if you do not want to use the `nox export` command):
+*Alternatively,* you can copy the scripts from the repo: use `nox-scan.sh` and `nox-scan.ps1` for detection, and `nox-purge.sh` and `nox-purge.ps1` for purge. Upload them to your MDM as needed.
 
-- For detection:  
-  - Copy `nox-scan.sh` (for macOS/Linux)  
-  - Copy `nox-scan.ps1` (for Windows)
+---
 
-- For purge:  
-  - Copy `nox-purge.sh` (for macOS/Linux)  
-  - Copy `nox-purge.ps1` (for Windows)
+**Step 2 — Create a command in JumpCloud**
 
-You can find these scripts in the appropriate directory in the repository and upload them to your MDM or management portal as needed.
+| # | What to do |
+|---|------------|
+| 1 | In JumpCloud go to **Device Management → Commands**. |
+| 2 | Click **+** (Add Command). |
+| 3 | **Name:** e.g. `Nox OpenClaw Detection (macOS)`. |
+| 4 | **Command:** Paste the full contents of `nox-scan.sh`. |
+| 5 | **Command Type:** **Mac** (or **Linux** / **Windows** for the matching script). |
+| 6 | **Run As:** **Root** (required for full detection). |
+| 7 | **Timeout:** **120** seconds. |
+| 8 | **Launch Options:** Trigger (e.g. `nox-openclaw-detect`) or **Schedule** (e.g. daily). |
+| 9 | Click **Save**. |
 
-### 2. Create a Command in JumpCloud
+---
 
-1. In JumpCloud, go to **Device Management → Commands**.
-2. Click **+** (Add Command).
-3. Set **Name**, e.g. `Nox OpenClaw Detection (macOS)`.
-4. Paste the **full contents** of `nox-scan.sh` into **Command**.
-5. Set **Command Type** to **Mac** (or **Linux** / **Windows** for the matching script).
-6. Set **Run As** to **Root** (required for full detection).
-7. Set **Timeout** to **120** seconds.
-8. Under **Launch Options**, choose **Trigger** and set **Trigger Name** to e.g. `nox-openclaw-detect`, or **Schedule** (e.g. daily).
-9. Click **Save**.
+**Step 3 — Repeat for each OS (and optionally purge)**
 
-### 3. Repeat for each OS (and optionally enforcement)
+| OS | Command type | Script |
+|----|--------------|--------|
+| macOS | Mac | `nox-scan.sh` |
+| Linux | Linux | `nox-scan.sh` |
+| Windows | Windows, Shell = PowerShell, Run As = Administrator | `nox-scan.ps1` |
 
-- **macOS**: Command Type **Mac**, script `nox-scan.sh`.
-- **Linux**: Command Type **Linux**, same `nox-scan.sh`.
-- **Windows**: Command Type **Windows**, script `nox-scan.ps1`, **Shell** = PowerShell, **Run As** = Administrator.
-
-For **purge**, generate and add the purge scripts the same way:
+For **purge**, generate scripts with `--mode purge` and use `nox-purge.sh` / `nox-purge.ps1`; set **Timeout** to **300** seconds.
 
 ```bash
 nox export --platform jumpcloud --mode purge --output ./jumpcloud-scripts
 ```
 
-Use `nox-purge.sh` (macOS/Linux) and `nox-purge.ps1` (Windows), and set a longer **Timeout** (e.g. 300 seconds).
+---
 
-### 4. Assign to devices
+**Step 4 — Assign to devices**
 
-Open the command → **Device Groups** (or **Systems**) tab → select the groups or systems to run the script on → **Save**.
+Open the command → **Device Groups** or **Systems** tab → select the groups or systems → **Save**.
 
 </details>
 
