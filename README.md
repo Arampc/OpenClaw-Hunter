@@ -43,9 +43,9 @@ nox scan --yaml             # Output as YAML
 ┌────────────────────┬──────────────────────────────────────────────────┐
 │ Status             │ Installed & Running                              │
 ├────────────────────┼──────────────────────────────────────────────────┤
-│ Hostname           │ {Hostname}                                        │
+│ Hostname           │ {Hostname}                                       │
 ├────────────────────┼──────────────────────────────────────────────────┤
-│ Platform           │ {Type}                                            │
+│ Platform           │ {Type}                                           │
 ├────────────────────┼──────────────────────────────────────────────────┤
 │ Timestamp          │ 2026-02-04T13:35:09.008Z                         │
 └────────────────────┴──────────────────────────────────────────────────┘
@@ -60,24 +60,24 @@ Detection Details:
 ├───────────────┼───────────────┼────────────────────────────────────────┤
 │ State Dir     │ Found         │ /Users/{path}/.openclaw                │
 ├───────────────┼───────────────┼────────────────────────────────────────┤
-│ Config        │ Found         │ /Users/{path}/.openclaw/opencl…       │
+│ Config        │ Found         │ /Users/{path}/.openclaw/opencl…        │
 ├───────────────┼───────────────┼────────────────────────────────────────┤
 │ AI Model      │ Configured    │ google/gemini-3-flash-preview (e.g.)   │
 ├───────────────┼───────────────┼────────────────────────────────────────┤
-│ Autonomous    │ ENABLED      │ Agent has autonomous execution         │
+│ Autonomous    │ ENABLED       │ Agent has autonomous execution         │
 ├───────────────┼───────────────┼────────────────────────────────────────┤
-│ Service       │ Running      │ ai.openclaw.gateway                    │
+│ Service       │ Running       │ ai.openclaw.gateway                    │
 ├───────────────┼───────────────┼────────────────────────────────────────┤
-│ Gateway       │ Listening    │ Port 18789                              │
+│ Gateway       │ Listening     │ Port 18789                             │
 ├───────────────┼───────────────┼────────────────────────────────────────┤
-│ Docker        │ Not found    │ -                                      │
+│ Docker        │ Not found     │ -                                      │
 └───────────────┴───────────────┴────────────────────────────────────────┘
 
 Agent Permissions:
 ┌──────────────────────────────────────────────────┐
 │ Granted Permissions                              │
 ├──────────────────────────────────────────────────┤
-│ workspace: /Users/{path}/.openclaw/works…         │
+│ workspace: /Users/{path}/.openclaw/works…        │
 └──────────────────────────────────────────────────┘
 
 Running Processes:
@@ -108,7 +108,7 @@ sudo nox purge --force      # Skip confirmation
 Enforcement Results:
 
 ┌────────────────┬────────────────────────────────┬──────────┬────────────┐
-│ Action         │ Target                         │ Status   │ Details   │
+│ Action         │ Target                         │ Status   │ Details    │
 ├────────────────┼────────────────────────────────┼──────────┼────────────┤
 │ process-kill   │ openclaw-gateway               │ Success  │            │
 ├────────────────┼────────────────────────────────┼──────────┼────────────┤
