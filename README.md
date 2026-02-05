@@ -1,6 +1,6 @@
 ![OpenClaw Hunter](./crab_repo.jpeg)
 
-# OpenClaw Hunter
+# OpenClaw Hunter [![npm downloads](https://img.shields.io/npm/dw/nox-openclaw-hunter?color=CB3837&logo=npm&style=flat-square)](https://www.npmjs.com/package/nox-openclaw-hunter)
 
 **Hunt, purge, and isolate OpenClaw AI agents across your fleet.**
 
