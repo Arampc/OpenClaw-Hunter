@@ -8,6 +8,7 @@
 
 ---
 
+
 ## Installation
 
 ```bash
@@ -282,6 +283,11 @@ Open the command → **Device Groups** or **Systems** tab → select the groups 
 ## License
 
 MIT
+
+---
+
+## Growth Over Time
+[![Star History Chart](https://api.star-history.com/svg?repos=Arampc/OpenClaw-Hunter&type=Date)](https://star-history.com/#Arampc/OpenClaw-Hunter&Date)
 
 ---
 
